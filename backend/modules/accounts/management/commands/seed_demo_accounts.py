@@ -11,7 +11,6 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
-from django.utils import timezone
 
 from modules.accounts.models import SellerProfile, User
 from modules.demo.fixtures import DEMO_ACCOUNTS
@@ -58,7 +57,7 @@ class Command(BaseCommand):
                         "display_name": fixture["display_name"],
                         "is_staff": False,
                         "is_superuser": False,
-                        "email_verified_at": timezone.now(),
+                        "email_verified_at": None,
                     },
                 )
                 if str(account.id) != fixture["id"]:
@@ -68,7 +67,7 @@ class Command(BaseCommand):
                 if account.is_staff or account.is_superuser:
                     raise CommandError("Cannot replace a privileged user with demo credentials")
                 account.display_name = fixture["display_name"]
-                account.email_verified_at = timezone.now()
+                account.email_verified_at = None
                 account.is_active = True
                 account.is_staff = False
                 account.is_superuser = False
@@ -91,4 +90,4 @@ class Command(BaseCommand):
                     profile.save()
                 label = "created" if created else "updated"
                 self.stdout.write(f"{fixture['role']} demo login {label}: {fixture['email']}")
-        self.stdout.write("No credentials printed; sample seller is NOT approved.")
+        self.stdout.write("No credentials printed; demo emails stay unverified and seller unapproved.")
