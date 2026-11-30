@@ -314,6 +314,39 @@ class _AccountPageState extends State<AccountPage> {
       padding: const EdgeInsets.all(20),
       children: [
         Text('Your account', style: Theme.of(context).textTheme.headlineSmall),
+        if (animaDemoMode) Card(
+          color: Theme.of(context).colorScheme.surfaceContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('DEMO ACCOUNTS',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text(
+                  'These sample logins exist only after local setup. '
+                  'No identity is verified and no payment is available.',
+                ),
+                const SizedBox(height: 8),
+                for (final email in const [
+                  'buyer@demo.anima.invalid',
+                  'seller@demo.anima.invalid',
+                ]) TextButton(
+                  onPressed: () {
+                    _email.text = email;
+                    setState(() => _register = false);
+                  },
+                  child: Text('Use ${email.startsWith('buyer') ? 'buyer' : 'seller'} email'),
+                ),
+                const Text(
+                  'Enter the local password you configured in the demo '
+                  'environment. Passwords are never bundled in this APK.',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ),
         const SizedBox(height: 12),
         if (profile == null) ...[
           Wrap(
