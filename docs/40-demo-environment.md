@@ -52,7 +52,7 @@ release build. Normal debug builds without this define use the actual API.
 There are TWO non-privileged accounts: `buyer@demo.anima.invalid` and
 `seller@demo.anima.invalid`. They do not exist in a fresh database until
 the explicitly restricted seed command runs. The reserved .invalid addresses
-cannot receive real email. Demo logins are **not** impersonated identities and
+cannot receive real email and remain unverified. Demo logins are **not** impersonated identities and
 do not confer real seller approval or provide any staff permission.
 
 Use a separate development database and private environment:
