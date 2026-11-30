@@ -1107,7 +1107,9 @@ class ApiClient {
     }
     if (animaDemoMode) {
       for (final item in demoListingData) {
-        if (item['id'] == id) return AnimalListing.fromJson(item);
+        if (item['id'] == id) {
+          return AnimalListing.fromJson(item);
+        }
       }
       throw const ApiFailure('Sample animal not found');
     }
