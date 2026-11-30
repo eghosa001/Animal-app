@@ -39,7 +39,9 @@ const List<Map<String, dynamic>> demoListingData = [
     'region': 'Example: Lagos',
     'currency': 'NGN',
     'price_minor': 9000000,
-    'photo_urls': [],
+    'photo_urls': [
+      'https://assets.mixkit.co/videos/1779/1779-thumb-720-0.jpg',
+    ],
     'is_demo': true,
   },
 ];
@@ -67,7 +69,7 @@ const List<Map<String, dynamic>> demoVideoData = [
     'creator_name': 'Anima Demo Breeder',
     'caption': 'An owner spends a few playful moments with a cat. 🐈',
     'playback_url': 'https://assets.mixkit.co/videos/1779/1779-720.mp4',
-    'poster_url': '',
+    'poster_url': 'https://assets.mixkit.co/videos/1779/1779-thumb-720-0.jpg',
     'likes_count': 0, 'comments_count': 0, 'is_liked': false,
     'is_demo': true,
     'listing': {
