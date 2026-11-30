@@ -181,6 +181,14 @@ if not DEBUG:
     SECURE_HSTS_INCLUDE_SUBDOMAINS = False
     SECURE_SSL_REDIRECT = os.getenv("DJANGO_HTTPS_REDIRECT", "true").lower() == "true"
     CSRF_TRUSTED_ORIGINS = [v.strip() for v in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if v.strip()]
+    # Trust HTTPS metadata ONLY when the API is network-isolated behind Caddy.
+    # Never set on a service that can be called directly from the internet.
+    if os.getenv("DJANGO_TRUST_PROXY_SSL", "false").lower() == "true":
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+        # Caddy overwrites the client's forwarded-proto; it is the sole trusted
+        # upstream hop for throttle IP extraction in the isolated VPS stack.
+        REST_FRAMEWORK["NUM_PROXIES"] = 1
+
 # Only a trusted Cloudflare Stream host can serve public moderated clips.
 # Leaving this unset intentionally disables the feed while video uploads are built.
 VIDEO_DELIVERY_HOST = os.getenv("VIDEO_DELIVERY_HOST", "").strip().lower()

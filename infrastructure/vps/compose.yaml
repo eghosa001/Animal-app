@@ -1,0 +1,128 @@
+# Dedicated VPS staging; no host ports for PostgreSQL, Redis, or Django.
+# Usage:
+#   docker compose --env-file infrastructure/vps/.env \
+#     -f infrastructure/vps/compose.yaml up -d --build
+name: anima-staging
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      ANIMA_DOMAIN: ${ANIMA_DOMAIN:?Set a real staging DNS hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - staticfiles:/srv/static:ro
+    networks:
+      - edge
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile.vps
+    restart: unless-stopped
+    environment:
+      DJANGO_DEBUG: "false"
+      ANIMA_DEMO_MODE: "false"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Generate a unique secret}
+      DJANGO_ALLOWED_HOSTS: ${ANIMA_DOMAIN:?Set a real staging DNS hostname}
+      DJANGO_CSRF_TRUSTED_ORIGINS: https://${ANIMA_DOMAIN:?Set a real staging DNS hostname}
+      DJANGO_HTTPS_REDIRECT: "true"
+      DJANGO_TRUST_PROXY_SSL: "true"
+      DATABASE_URL: postgresql://${ANIMA_DB_USER:-anima}:${ANIMA_DB_PASSWORD:?Generate a strong database secret}@postgres:5432/${ANIMA_DB_NAME:-anima_staging}
+      REDIS_URL: redis://redis:6379/0
+      MEDIA_STORAGE_BACKEND: ${MEDIA_STORAGE_BACKEND:-r2}
+      R2_ENDPOINT_URL: ${R2_ENDPOINT_URL:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET_PHOTOS: ${R2_BUCKET_PHOTOS:-}
+      R2_BUCKET_EVIDENCE: ${R2_BUCKET_EVIDENCE:-}
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-no-reply@example.invalid}
+      VIDEO_DELIVERY_HOST: ${VIDEO_DELIVERY_HOST:-}
+      STREAM_UPLOADS_ENABLED: ${STREAM_UPLOADS_ENABLED:-false}
+      STREAM_PUBLICATION_ENABLED: ${STREAM_PUBLICATION_ENABLED:-false}
+      STREAM_ACCOUNT_ID: ${STREAM_ACCOUNT_ID:-}
+      STREAM_API_TOKEN: ${STREAM_API_TOKEN:-}
+      STREAM_WEBHOOK_SECRET: ${STREAM_WEBHOOK_SECRET:-}
+    command: >
+      sh -ec "python manage.py migrate --noinput
+      && python manage.py collectstatic --noinput
+      && exec uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --workers 2"
+    volumes:
+      - staticfiles:/app/staticfiles
+    expose:
+      - "8000"
+    networks:
+      - edge
+      - internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os,urllib.request; req=urllib.request.Request('http://127.0.0.1:8000/health/ready',headers={'Host':os.environ['DJANGO_ALLOWED_HOSTS'],'X-Forwarded-Proto':'https'}); urllib.request.urlopen(req,timeout=3)"
+      interval: 20s
+      timeout: 5s
+      retries: 8
+      start_period: 90s
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${ANIMA_DB_NAME:-anima_staging}
+      POSTGRES_USER: ${ANIMA_DB_USER:-anima}
+      POSTGRES_PASSWORD: ${ANIMA_DB_PASSWORD:?Generate a strong database secret}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${ANIMA_DB_USER:-anima} -d ${ANIMA_DB_NAME:-anima_staging}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "192mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis_data:/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+networks:
+  edge:
+  internal:
+    internal: true
+
+volumes:
+  pg_data:
+  redis_data:
+  staticfiles:
+  caddy_data:
+  caddy_config:
