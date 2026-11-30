@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'core/api_client.dart';
+import 'demo/demo_placeholder_page.dart';
 import 'blocked_accounts_page.dart';
 import 'order_intents_page.dart';
 import 'chat_inbox_page.dart';
@@ -76,11 +77,19 @@ class _AppShellState extends State<AppShell> {
       case 1:
         body = MarketplacePage(api: _api);
       case 2:
+        if (animaDemoMode) {
+          body = const DemoPlaceholderPage(kind: 'create');
+          break;
+        }
         body = CreateHubPage(
           api: _api,
           onOpenAccount: () => setState(() => _selected = 4),
         );
       case 3:
+        if (animaDemoMode) {
+          body = const DemoPlaceholderPage(kind: 'chats');
+          break;
+        }
         body = ChatInboxPage(
           api: _api,
           openAccount: () => setState(() => _selected = 4),
