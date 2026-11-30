@@ -1,0 +1,42 @@
+name: Portable VPS staging validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infrastructure/vps/**"
+      - "backend/Dockerfile.vps"
+      - "backend/config/settings.py"
+      - "scripts/check_vps_env.py"
+      - "scripts/test_check_vps_env.py"
+      - "scripts/backup_vps.sh"
+      - ".github/workflows/vps-staging-ci.yml"
+  pull_request:
+    paths:
+      - "infrastructure/vps/**"
+      - "backend/Dockerfile.vps"
+      - "backend/config/settings.py"
+      - "scripts/check_vps_env.py"
+      - "scripts/test_check_vps_env.py"
+      - "scripts/backup_vps.sh"
+      - ".github/workflows/vps-staging-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check-staging:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Validate committed example structure
+        run: python3 scripts/check_vps_env.py infrastructure/vps/env.example --template
+      - name: Unit-test safety checks
+        run: python3 -m unittest discover -s scripts -p 'test_check_vps_env.py' -v
+      - name: Compose syntax with placeholders only
+        run: docker compose --env-file infrastructure/vps/env.example -f infrastructure/vps/compose.yaml config --quiet
+      - name: Check backup shell script syntax
+        run: bash -n scripts/backup_vps.sh
