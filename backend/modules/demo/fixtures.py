@@ -44,7 +44,11 @@ def _listing(id, animal, species, breed, title, price, region, source):
         "price_minor": price,
         "currency": "NGN",
         "region": region,
-        "photo_urls": [],
+        "photo_urls": [
+            "https://assets.mixkit.co/videos/1491/1491-thumb-720-0.jpg"
+            if species == "Dogs" else
+            "https://assets.mixkit.co/videos/1779/1779-thumb-720-0.jpg"
+        ],
         "is_demo": True,
         "demo_source": source,
     }
