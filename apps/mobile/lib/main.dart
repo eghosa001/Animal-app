@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'core/api_client.dart';
+import 'demo/demo_placeholder_page.dart';
+import 'demo/demo_account_page.dart';
 import 'blocked_accounts_page.dart';
 import 'order_intents_page.dart';
 import 'chat_inbox_page.dart';
@@ -76,17 +78,27 @@ class _AppShellState extends State<AppShell> {
       case 1:
         body = MarketplacePage(api: _api);
       case 2:
+        if (animaDemoMode) {
+          body = const DemoPlaceholderPage(kind: 'create');
+          break;
+        }
         body = CreateHubPage(
           api: _api,
           onOpenAccount: () => setState(() => _selected = 4),
         );
       case 3:
+        if (animaDemoMode) {
+          body = const DemoPlaceholderPage(kind: 'chats');
+          break;
+        }
         body = ChatInboxPage(
           api: _api,
           openAccount: () => setState(() => _selected = 4),
         );
       default:
-        body = AccountPage(api: _api);
+        body = animaDemoMode
+            ? const DemoAccountPreviewPage()
+            : AccountPage(api: _api);
     }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -314,6 +326,39 @@ class _AccountPageState extends State<AccountPage> {
       padding: const EdgeInsets.all(20),
       children: [
         Text('Your account', style: Theme.of(context).textTheme.headlineSmall),
+        if (animaDemoMode) Card(
+          color: Theme.of(context).colorScheme.surfaceContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('DEMO ACCOUNTS',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text(
+                  'These sample logins exist only after local setup. '
+                  'No identity is verified and no payment is available.',
+                ),
+                const SizedBox(height: 8),
+                for (final email in const [
+                  'buyer@demo.anima.invalid',
+                  'seller@demo.anima.invalid',
+                ]) TextButton(
+                  onPressed: () {
+                    _email.text = email;
+                    setState(() => _register = false);
+                  },
+                  child: Text('Use ${email.startsWith('buyer') ? 'buyer' : 'seller'} email'),
+                ),
+                const Text(
+                  'Enter the local password you configured in the demo '
+                  'environment. Passwords are never bundled in this APK.',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ),
         const SizedBox(height: 12),
         if (profile == null) ...[
           Wrap(

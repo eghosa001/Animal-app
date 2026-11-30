@@ -33,7 +33,7 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
   }
 
   Future<void> _messageSeller(AnimalListing listing) async {
-    if (_openingChat) { return; }
+    if (listing.isDemo || _openingChat) { return; }
     setState(() => _openingChat = true);
     try {
       final conversation = await widget.api.startChatForListing(listing.id);
@@ -130,6 +130,17 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (animal.isDemo)
+                      const Card(
+                        child: Padding(
+                          padding: EdgeInsets.all(12),
+                          child: Text(
+                            'DEMONSTRATION ONLY — Synthetic animal and sample price. '
+                            'No real seller, trade, delivery or protected payment.',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ),
                     Text(animal.title, style: Theme.of(context).textTheme.headlineSmall),
                     const SizedBox(height: 8),
                     Text(animal.displayPrice,
@@ -142,15 +153,16 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
                     Text(animal.description),
                     const SizedBox(height: 24),
                     FilledButton.icon(
-                      onPressed: _openingChat
+                      onPressed: animal.isDemo || _openingChat
                           ? null : () => _messageSeller(animal),
                       icon: const Icon(Icons.chat_bubble_outline),
                       label: Text(
-                        _openingChat ? 'Opening conversation…' : 'Message seller',
+                        animal.isDemo ? 'Unavailable for demo listings'
+                        : _openingChat ? 'Opening conversation…' : 'Message seller',
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Row(
+                    if (!animal.isDemo) Row(
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(

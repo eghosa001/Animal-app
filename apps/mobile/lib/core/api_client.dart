@@ -8,11 +8,17 @@ import 'chat_models.dart';
 import 'offer_models.dart';
 import 'order_intent_models.dart';
 import 'video_feed_models.dart';
+import '../demo/demo_catalog.dart';
 
 import 'package:http_parser/http_parser.dart';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+
+/// Debug-only sample viewer; production binaries unconditionally disable it.
+const bool animaDemoMode =
+    bool.fromEnvironment('ANIMA_DEMO_MODE') &&
+    !bool.fromEnvironment('dart.vm.product');
 
 const apiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
@@ -40,6 +46,7 @@ class AnimalListing {
     required this.currency,
     required this.priceMinor,
     required this.photoUrls,
+    this.isDemo = false,
   });
 
   final String id;
@@ -53,6 +60,7 @@ class AnimalListing {
   final String currency;
   final int priceMinor;
   final List<String> photoUrls;
+  final bool isDemo;
 
   factory AnimalListing.fromJson(Map<String, dynamic> json) {
     final species = json['species'] as Map<String, dynamic>? ?? {};
@@ -68,6 +76,7 @@ class AnimalListing {
       currency: json['currency'] as String? ?? 'NGN',
       priceMinor: (json['price_minor'] as num?)?.toInt() ?? 0,
       photoUrls: (json['photo_urls'] as List<dynamic>? ?? []).whereType<String>().toList(),
+      isDemo: json['is_demo'] == true,
     );
   }
 
@@ -999,6 +1008,14 @@ class ApiClient {
   /// Public, paginated list of safety-reviewed videos.
   Future<AnimalVideoPage> getVideoFeed({int page = 1}) async {
     if (page < 1) throw const ApiFailure('Invalid video page');
+    if (animaDemoMode) {
+      return AnimalVideoPage(
+        posts: page == 1
+            ? demoVideoData.map(AnimalVideoPost.fromJson).toList()
+            : const <AnimalVideoPost>[],
+        hasMore: false,
+      );
+    }
     final response = await _optionalAuthGet(
       '/api/v1/feed/videos/?page=$page',
     );
@@ -1022,6 +1039,14 @@ class ApiClient {
     if (!RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(id)) {
       throw const ApiFailure('Invalid animal listing');
     }
+    if (animaDemoMode) {
+      for (final item in demoListingData) {
+        if (item['id'] == id) {
+          return AnimalListing.fromJson(item);
+        }
+      }
+      throw const ApiFailure('Sample animal not found');
+    }
     final response = await _client.get(
       _uri('/api/v1/listings/$id/'),
     ).timeout(const Duration(seconds: 15));
@@ -1029,6 +1054,9 @@ class ApiClient {
   }
 
   Future<List<AnimalListing>> getListings() async {
+    if (animaDemoMode) {
+      return demoListingData.map(AnimalListing.fromJson).toList();
+    }
     final response = await _client.get(
       _uri('/api/v1/listings/'),
     ).timeout(const Duration(seconds: 15));

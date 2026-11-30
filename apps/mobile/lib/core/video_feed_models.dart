@@ -11,6 +11,7 @@ class AnimalVideoPost {
     this.likesCount = 0,
     this.commentsCount = 0,
     this.isLiked = false,
+    this.isDemo = false,
   });
 
   final String id;
@@ -23,6 +24,7 @@ class AnimalVideoPost {
   final int likesCount;
   final int commentsCount;
   final bool isLiked;
+  final bool isDemo;
 
   AnimalVideoPost copyWith({int? likesCount, int? commentsCount, bool? isLiked}) {
     return AnimalVideoPost(
@@ -32,6 +34,7 @@ class AnimalVideoPost {
       likesCount: likesCount ?? this.likesCount,
       commentsCount: commentsCount ?? this.commentsCount,
       isLiked: isLiked ?? this.isLiked,
+      isDemo: isDemo,
     );
   }
 
@@ -48,6 +51,7 @@ class AnimalVideoPost {
       likesCount: (json['likes_count'] as num?)?.toInt() ?? 0,
       commentsCount: (json['comments_count'] as num?)?.toInt() ?? 0,
       isLiked: json['is_liked'] == true,
+      isDemo: json['is_demo'] == true,
       caption: json['caption']?.toString() ?? '',
       playbackUrl: playback.toString(),
       posterUrl: json['poster_url']?.toString() ?? '',
@@ -65,12 +69,14 @@ class VideoListingLink {
     required this.region,
     required this.priceMinor,
     required this.currency,
+    this.isDemo = false,
   });
   final String id;
   final String title;
   final String region;
   final int priceMinor;
   final String currency;
+  final bool isDemo;
 
   factory VideoListingLink.fromJson(Map<String, dynamic> json) =>
       VideoListingLink(
@@ -79,6 +85,7 @@ class VideoListingLink {
         region: json['region']?.toString() ?? '',
         priceMinor: (json['price_minor'] as num?)?.toInt() ?? 0,
         currency: json['currency']?.toString() ?? '',
+        isDemo: json['is_demo'] == true,
       );
 
   String get displayPrice =>

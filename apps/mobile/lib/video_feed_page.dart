@@ -168,7 +168,7 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
                     color: Colors.white, fontSize: 23, fontWeight: FontWeight.bold,
                     shadows: [Shadow(blurRadius: 5, color: Colors.black)],
                   )),
-                  Text('For You', style: TextStyle(
+                  Text(animaDemoMode ? 'Demo preview' : 'For You', style: TextStyle(
                     color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600,
                     shadows: [Shadow(blurRadius: 5, color: Colors.black)],
                   )),
@@ -417,6 +417,14 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
       child: Stack(
         fit: StackFit.expand,
         children: [
+          // A verified poster avoids a black first frame on slow mobile networks.
+          if (!_ready && widget.post.posterUrl.startsWith('https://'))
+            Image.network(
+              widget.post.posterUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  const ColoredBox(color: Colors.black),
+            ),
           if (_ready && controller != null && size.width > 0 && size.height > 0)
             FittedBox(
               fit: BoxFit.cover,
@@ -465,7 +473,7 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
                   icon: Icon(_muted ? Icons.volume_off : Icons.volume_up),
                 ),
                 const SizedBox(height: 12),
-                IconButton(
+                if (!widget.post.isDemo) IconButton(
                   key: const Key('video-like'),
                   tooltip: _liked ? 'Unlike video' : 'Like video',
                   onPressed: _liking ? null : () => unawaited(_toggleLike()),
@@ -473,7 +481,7 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
                   iconSize: 34,
                   icon: Icon(_liked ? Icons.favorite : Icons.favorite_border),
                 ),
-                Text(
+                if (!widget.post.isDemo) Text(
                   _likesCount > 9999 ? '${(_likesCount / 1000).toStringAsFixed(1)}k'
                       : '$_likesCount',
                   style: const TextStyle(
@@ -481,14 +489,14 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
                   ),
                 ),
                 const SizedBox(height: 12),
-                IconButton(
+                if (!widget.post.isDemo) IconButton(
                   tooltip: 'Comments',
                   onPressed: () => unawaited(_openComments()),
                   color: Colors.white,
                   iconSize: 30,
                   icon: const Icon(Icons.mode_comment_outlined),
                 ),
-                Text(
+                if (!widget.post.isDemo) Text(
                   widget.post.commentsCount > 9999
                       ? '${(widget.post.commentsCount / 1000).toStringAsFixed(1)}k'
                       : '${widget.post.commentsCount}',
@@ -497,14 +505,14 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
                   ),
                 ),
                 const SizedBox(height: 12),
-                IconButton(
+                if (!widget.post.isDemo) IconButton(
                   tooltip: 'Report video',
                   onPressed: () => unawaited(_reportClip()),
                   color: Colors.white,
                   iconSize: 28,
                   icon: const Icon(Icons.flag_outlined),
                 ),
-                if (widget.post.creatorId.isNotEmpty) ...[
+                if (!widget.post.isDemo && widget.post.creatorId.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   IconButton(
                     tooltip: 'Block creator',
@@ -531,6 +539,13 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (widget.post.isDemo)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 8),
+                    child: Text('SAMPLE VIDEO · NOT A REAL LISTING',
+                      style: TextStyle(color: Colors.amberAccent, fontSize: 12,
+                        fontWeight: FontWeight.bold)),
+                  ),
                 Text('@${widget.post.creatorName}', style: const TextStyle(
                   fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white,
                 )),

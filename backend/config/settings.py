@@ -8,6 +8,12 @@ import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
+# DEMO_MODE cannot run in deployed/production settings, even if misconfigured.
+ANIMA_DEMO_MODE_REQUESTED = os.getenv("ANIMA_DEMO_MODE", "false").lower() == "true"
+if ANIMA_DEMO_MODE_REQUESTED and not DEBUG:
+    raise RuntimeError("ANIMA_DEMO_MODE is forbidden when DJANGO_DEBUG is false")
+ANIMA_DEMO_MODE = DEBUG and ANIMA_DEMO_MODE_REQUESTED
+
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     if not DEBUG:
