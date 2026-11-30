@@ -417,6 +417,14 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
       child: Stack(
         fit: StackFit.expand,
         children: [
+          // A verified poster avoids a black first frame on slow mobile networks.
+          if (!_ready && widget.post.posterUrl.startsWith('https://'))
+            Image.network(
+              widget.post.posterUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  const ColoredBox(color: Colors.black),
+            ),
           if (_ready && controller != null && size.width > 0 && size.height > 0)
             FittedBox(
               fit: BoxFit.cover,
