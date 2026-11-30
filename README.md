@@ -1,5 +1,7 @@
 # Animal Platform
 
+> **New development demo (Nov 2026):** A separately gated, video-first Android sample preview is in progress. It uses four licensed animal stock clips, two fictional listings and two optional local-only password-protected buyer/seller logins. No paid infrastructure, health verification or live payments are implied. See [Demo environment](docs/40-demo-environment.md) for setup and security gates. Release binaries never enable sample mode.
+
 **Status:** Active development. M0 and selected M1 modules (audited seller review, private media, Flutter animal draft listings, email account recovery and all-device session revocation) have merged with automated tests. No production deployment, payment processor, escrow service, or live cloud infrastructure has been provisioned.
 
 Cross-platform (Android + iOS) animal-only social and marketplace platform with verified seller profiles, animal listings, short video and photo posts, messaging, structured offers, and delivery-aware **partner-managed** protected payments.
