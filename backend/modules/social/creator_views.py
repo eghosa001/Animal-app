@@ -13,7 +13,6 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from modules.accounts.models import User
-from modules.safety.models import UserBlock
 
 from .models import CreatorFollow, VideoPost
 
