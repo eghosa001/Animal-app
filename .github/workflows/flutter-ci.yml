@@ -36,6 +36,8 @@ jobs:
           flutter analyze
       - name: Widget tests
         run: cd apps/mobile && flutter test
+      - name: Offline demo preview tests
+        run: cd apps/mobile && flutter test --dart-define=ANIMA_DEMO_MODE=true test/demo_preview_test.dart
 
   android-debug-apk:
     name: Android debug build
@@ -85,11 +87,11 @@ jobs:
           done
           echo "Unable to install Android NDK $ndk after three attempts"
           exit 1
-      - name: Compile installable test APK
-        run: cd apps/mobile && flutter build apk --debug --dart-define=API_BASE_URL=http://127.0.0.1:8000
+      - name: Compile installable video-first demo APK
+        run: cd apps/mobile && flutter build apk --debug --dart-define=ANIMA_DEMO_MODE=true --dart-define=API_BASE_URL=http://127.0.0.1:8000
       - name: Upload APK for device testing
         uses: actions/upload-artifact@v4
         with:
-          name: anima-m0-debug-apk
+          name: anima-video-demo-debug-apk
           path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 7
