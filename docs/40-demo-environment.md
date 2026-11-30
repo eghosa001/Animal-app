@@ -1,7 +1,7 @@
 # Video-first Anima demo environment — safe sample accounts and clips
 
-This milestone gives the owner a **usable Android debug demonstration** without a
-production backend. Launching the debug demo opens the full-height swipeable
+This milestone gives the owner a **usable Android client demonstration** without a
+production backend. Launching the client preview opens the full-height swipeable
 animal feed containing four licensed example MP4 clips (two dog, two cat),
 with sample seller tags, and two clearly fake example listings. The Profile tab
 switches between an offline sample buyer and breeder (not authenticated).
@@ -34,11 +34,12 @@ source/license attribution in the repository and revalidate before stores.
 ```sh
 cd apps/mobile
 flutter pub get
-flutter test --dart-define=ANIMA_DEMO_MODE=true test/demo_preview_test.dart
-flutter build apk --debug --dart-define=ANIMA_DEMO_MODE=true
+flutter test --dart-define=ANIMA_CLIENT_PREVIEW=true test/demo_preview_test.dart
+python3 ../../scripts/configure_android_client_preview.py android
+flutter build apk --release --target-platform android-arm64 --split-per-abi --dart-define=ANIMA_CLIENT_PREVIEW=true --dart-define=API_BASE_URL=https://preview.invalid
 ```
 
-On a phone, install the debug APK; the animal Home and Market data are bundled
+On a compatible ARM64 Android phone, install the optimized client-preview APK; the animal Home and Market data are bundled
 into the app. Creator, Chats, payment, animal moderation and storage operations
 are **disabled or explicitly preview-only**. Media still downloads over HTTPS
 from Mixkit CDN. By design, no universal demo password is packaged.
@@ -46,6 +47,12 @@ from Mixkit CDN. By design, no universal demo password is packaged.
 `ANIMA_DEMO_MODE` is compiled **off in Flutter release builds**, including
 when someone mistakenly passes `--dart-define=ANIMA_DEMO_MODE=true` in a
 release build. Normal debug builds without this define use the actual API.
+The separate explicit `ANIMA_CLIENT_PREVIEW` define enables read-only sample
+mode and the theme selector in an optimized release build; real API requests
+are blocked. CI gives this APK the separate package
+`com.anima.anima_app.preview` and launcher label Anima Preview.
+It is for private client review, not store distribution or production signing.
+The ARM64-only file is smaller but does not support 32-bit or x86 devices.
 
 ## Real local demo buyer and seller logins (optional)
 

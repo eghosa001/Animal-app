@@ -37,10 +37,10 @@ jobs:
       - name: Widget tests
         run: cd apps/mobile && flutter test
       - name: Offline demo preview tests
-        run: cd apps/mobile && flutter test --dart-define=ANIMA_DEMO_MODE=true test/demo_preview_test.dart
+        run: cd apps/mobile && flutter test --dart-define=ANIMA_CLIENT_PREVIEW=true test/demo_preview_test.dart
 
-  android-debug-apk:
-    name: Android debug build
+  android-release-apk:
+    name: Android ARM64 client-preview release
     runs-on: ubuntu-latest
     needs: flutter
     steps:
@@ -59,6 +59,8 @@ jobs:
           cd apps/mobile
           flutter create --platforms=android,ios --project-name anima_app --org com.anima .
           python3 ../../scripts/configure_ios_photo_permissions.py ios/Runner/Info.plist
+      - name: Isolate client-preview package and allow HTTPS media
+        run: python3 scripts/configure_android_client_preview.py apps/mobile/android
       - name: Install Android NDK with retry (network-safe)
         shell: bash
         run: |
@@ -87,11 +89,27 @@ jobs:
           done
           echo "Unable to install Android NDK $ndk after three attempts"
           exit 1
-      - name: Compile installable video-first demo APK
-        run: cd apps/mobile && flutter build apk --debug --dart-define=ANIMA_DEMO_MODE=true --dart-define=API_BASE_URL=http://127.0.0.1:8000
+      - name: Compile optimized ARM64 client-preview APK
+        run: cd apps/mobile && flutter build apk --release --target-platform android-arm64 --split-per-abi --dart-define=ANIMA_CLIENT_PREVIEW=true --dart-define=API_BASE_URL=https://preview.invalid
+      - name: Verify release APK and record size
+        run: |
+          set -euo pipefail
+          apk=apps/mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          unzip -tq "$apk"
+          ls -lh "$apk"
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          aapt=$(find "$sdk/build-tools" -name aapt -type f | sort -V | tail -1)
+          "$aapt" dump badging "$apk" | tee /tmp/anima-apk-badging.txt
+          grep -F "package: name='com.anima.anima_app.preview'" /tmp/anima-apk-badging.txt
+          grep -F "native-code: 'arm64-v8a'" /tmp/anima-apk-badging.txt
+          grep -F "uses-permission: name='android.permission.INTERNET'" /tmp/anima-apk-badging.txt
+          if grep -q 'application-debuggable' /tmp/anima-apk-badging.txt; then exit 1; fi
+          cp "$apk" Anima-client-preview-arm64.apk
+          echo "APK bytes: $(stat -c %s "$apk")" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload APK for device testing
         uses: actions/upload-artifact@v4
         with:
-          name: anima-video-demo-debug-apk
-          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
-          retention-days: 7
+          name: anima-client-preview-arm64-release
+          path: Anima-client-preview-arm64.apk
+          if-no-files-found: error
+          retention-days: 30

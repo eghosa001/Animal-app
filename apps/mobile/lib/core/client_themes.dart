@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Client review palettes. Only the debug demo exposes the picker by default.
+/// Client review palettes. Only explicit demo/preview builds expose the picker by default.
 enum ClientPalette {
   forest('01 — Forest Green', Color(0xFF185B42), Color(0xFF85B89B), Color(0xFFF2F7F1), Color(0xFF183B2D), false),
   midnight('02 — Midnight Gold', Color(0xFFD6B36A), Color(0xFF252830), Color(0xFF111318), Color(0xFFF5E9D0), true),
