@@ -14,6 +14,7 @@ urlpatterns = [
     path("health/live", live, name="health-live"),
     path("health/ready", ready, name="health-ready"),
     path("api/v1/auth/", include("modules.accounts.urls")),
+    path("api/v1/demo/", include("modules.demo.urls")),
     path("api/v1/catalog/", include("modules.catalog.urls")),
     path("api/v1/media/", include("modules.media.urls")),
     path("api/v1/feed/", include("modules.social.urls")),
