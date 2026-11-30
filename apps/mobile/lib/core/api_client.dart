@@ -8,6 +8,7 @@ import 'chat_models.dart';
 import 'offer_models.dart';
 import 'order_intent_models.dart';
 import 'video_feed_models.dart';
+import '../demo/demo_catalog.dart';
 
 import 'package:http_parser/http_parser.dart';
 
@@ -1007,6 +1008,14 @@ class ApiClient {
   /// Public, paginated list of safety-reviewed videos.
   Future<AnimalVideoPage> getVideoFeed({int page = 1}) async {
     if (page < 1) throw const ApiFailure('Invalid video page');
+    if (animaDemoMode) {
+      return AnimalVideoPage(
+        posts: page == 1
+            ? demoVideoData.map(AnimalVideoPost.fromJson).toList()
+            : const <AnimalVideoPost>[],
+        hasMore: false,
+      );
+    }
     final response = animaDemoMode
         ? await _client.get(_uri('/api/v1/demo/videos/?page=$page'))
             .timeout(const Duration(seconds: 15))
@@ -1028,8 +1037,79 @@ class ApiClient {
   }
 
   Future<AnimalListing> getListing(String id) async {
-    if (!RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(id)) {
+    if (!RegExp(r'^[0-9a-fA-F-]{36} = await _client.get(
+      _uri(animaDemoMode ? '/api/v1/demo/listings/$id/'
+          : '/api/v1/listings/$id/'),
+    ).timeout(const Duration(seconds: 15));
+    return AnimalListing.fromJson(_decode(response));
+  }
+
+  Future<List<AnimalListing>> getListings() async {
+    if (animaDemoMode) {
+      return demoListingData.map(AnimalListing.fromJson).toList();
+    }
+    final response = await _client.get(
+      _uri(animaDemoMode ? '/api/v1/demo/listings/'
+          : '/api/v1/listings/'),
+    ).timeout(const Duration(seconds: 15));
+    final payload = _decode(response);
+    final raw = payload['results'] as List<dynamic>? ?? [];
+    return raw.map((item) => AnimalListing.fromJson(item as Map<String, dynamic>)).toList();
+  }
+
+  /// Revoke every existing access and refresh session after password confirmation.
+  /// Clear this phone only after the server confirms revocation; never report
+  /// success on an HTTP error or network failure.
+  Future<void> logoutAll(String currentPassword) async {
+    Future<http.Response> send(String access) => _post(
+      '/api/v1/auth/logout-all',
+      {'current_password': currentPassword},
+      token: access,
+    );
+
+    var access = await _storage.read(key: 'anima_access');
+    if (access == null) {
+      throw const ApiFailure('Please sign in to manage account sessions');
+    }
+    var response = await send(access);
+    if (response.statusCode == 401) {
+      access = await _refresh();
+      if (access == null) {
+        throw const ApiFailure('Session expired. Sign in again.');
+      }
+      response = await send(access);
+    }
+    if (response.statusCode != 204) {
+      _decode(response);
+      throw const ApiFailure('Could not sign out other devices');
+    }
+    await _storage.delete(key: 'anima_access');
+    await _storage.delete(key: 'anima_refresh');
+  }
+
+  Future<void> logout() async {
+    final refresh = await _storage.read(key: 'anima_refresh');
+    final access = await _storage.read(key: 'anima_access');
+    try {
+      if (refresh != null && access != null) {
+        await _post('/api/v1/auth/logout', {'refresh': refresh}, token: access);
+      }
+    } finally {
+      await _storage.delete(key: 'anima_access');
+      await _storage.delete(key: 'anima_refresh');
+    }
+  }
+
+  void dispose() => _client.close();
+}
+).hasMatch(id)) {
       throw const ApiFailure('Invalid animal listing');
+    }
+    if (animaDemoMode) {
+      for (final item in demoListingData) {
+        if (item['id'] == id) return AnimalListing.fromJson(item);
+      }
+      throw const ApiFailure('Sample animal not found');
     }
     final response = await _client.get(
       _uri(animaDemoMode ? '/api/v1/demo/listings/$id/'
