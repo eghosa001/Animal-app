@@ -41,7 +41,7 @@ void main() {
     expect((await api.getVideoFeed(page: 2)).posts, isEmpty);
     expect(calls, 0);
     api.dispose();
-  });
+  }, skip: !animaDemoMode);
 
   test('demo sample animals and profiles cannot turn into real listing links',
       () async {
@@ -64,5 +64,5 @@ void main() {
       throwsA(isA<ApiFailure>()),
     );
     api.dispose();
-  });
+  }, skip: !animaDemoMode);
 }
