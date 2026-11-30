@@ -1,9 +1,25 @@
 import 'package:anima_app/core/api_client.dart';
 import 'package:anima_app/demo/demo_catalog.dart';
+import 'package:anima_app/demo/demo_account_page.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 
 void main() {
+  testWidgets('demo account switches between local buyer and breeder',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: DemoAccountPreviewPage()),
+    ));
+    expect(find.text('Anima Demo Buyer'), findsOneWidget);
+    expect(find.text('Anima Demo Breeder'), findsNothing);
+    await tester.tap(find.text('Breeder'));
+    await tester.pumpAndSettle();
+    expect(find.text('Anima Demo Breeder'), findsOneWidget);
+    expect(find.text('Not completed — demonstration only'), findsOneWidget);
+    expect(find.text('4 sample clips, 2 fictional animal cards'), findsOneWidget);
+  });
+
   test('explicit demo build uses licensed sample videos without API traffic',
       () async {
     expect(animaDemoMode, true);
