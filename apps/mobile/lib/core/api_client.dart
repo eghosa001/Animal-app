@@ -15,7 +15,7 @@ import 'package:http_parser/http_parser.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
-/// Demo is an explicit debug-only preview with no real marketplace or custody.
+/// Debug-only sample viewer; production binaries unconditionally disable it.
 const bool animaDemoMode =
     bool.fromEnvironment('ANIMA_DEMO_MODE') &&
     !bool.fromEnvironment('dart.vm.product');
@@ -1016,10 +1016,9 @@ class ApiClient {
         hasMore: false,
       );
     }
-    final response = animaDemoMode
-        ? await _client.get(_uri('/api/v1/demo/videos/?page=$page'))
-            .timeout(const Duration(seconds: 15))
-        : await _optionalAuthGet('/api/v1/feed/videos/?page=$page');
+    final response = await _optionalAuthGet(
+      '/api/v1/feed/videos/?page=$page',
+    );
     final data = _decode(response);
     final raw = data['results'];
     if (raw is! List) throw const ApiFailure('Unexpected video response');
@@ -1037,72 +1036,7 @@ class ApiClient {
   }
 
   Future<AnimalListing> getListing(String id) async {
-    if (!RegExp(r'^[0-9a-fA-F-]{36} = await _client.get(
-      _uri(animaDemoMode ? '/api/v1/demo/listings/$id/'
-          : '/api/v1/listings/$id/'),
-    ).timeout(const Duration(seconds: 15));
-    return AnimalListing.fromJson(_decode(response));
-  }
-
-  Future<List<AnimalListing>> getListings() async {
-    if (animaDemoMode) {
-      return demoListingData.map(AnimalListing.fromJson).toList();
-    }
-    final response = await _client.get(
-      _uri(animaDemoMode ? '/api/v1/demo/listings/'
-          : '/api/v1/listings/'),
-    ).timeout(const Duration(seconds: 15));
-    final payload = _decode(response);
-    final raw = payload['results'] as List<dynamic>? ?? [];
-    return raw.map((item) => AnimalListing.fromJson(item as Map<String, dynamic>)).toList();
-  }
-
-  /// Revoke every existing access and refresh session after password confirmation.
-  /// Clear this phone only after the server confirms revocation; never report
-  /// success on an HTTP error or network failure.
-  Future<void> logoutAll(String currentPassword) async {
-    Future<http.Response> send(String access) => _post(
-      '/api/v1/auth/logout-all',
-      {'current_password': currentPassword},
-      token: access,
-    );
-
-    var access = await _storage.read(key: 'anima_access');
-    if (access == null) {
-      throw const ApiFailure('Please sign in to manage account sessions');
-    }
-    var response = await send(access);
-    if (response.statusCode == 401) {
-      access = await _refresh();
-      if (access == null) {
-        throw const ApiFailure('Session expired. Sign in again.');
-      }
-      response = await send(access);
-    }
-    if (response.statusCode != 204) {
-      _decode(response);
-      throw const ApiFailure('Could not sign out other devices');
-    }
-    await _storage.delete(key: 'anima_access');
-    await _storage.delete(key: 'anima_refresh');
-  }
-
-  Future<void> logout() async {
-    final refresh = await _storage.read(key: 'anima_refresh');
-    final access = await _storage.read(key: 'anima_access');
-    try {
-      if (refresh != null && access != null) {
-        await _post('/api/v1/auth/logout', {'refresh': refresh}, token: access);
-      }
-    } finally {
-      await _storage.delete(key: 'anima_access');
-      await _storage.delete(key: 'anima_refresh');
-    }
-  }
-
-  void dispose() => _client.close();
-}
-).hasMatch(id)) {
+    if (!RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(id)) {
       throw const ApiFailure('Invalid animal listing');
     }
     if (animaDemoMode) {
@@ -1114,16 +1048,17 @@ class ApiClient {
       throw const ApiFailure('Sample animal not found');
     }
     final response = await _client.get(
-      _uri(animaDemoMode ? '/api/v1/demo/listings/$id/'
-          : '/api/v1/listings/$id/'),
+      _uri('/api/v1/listings/$id/'),
     ).timeout(const Duration(seconds: 15));
     return AnimalListing.fromJson(_decode(response));
   }
 
   Future<List<AnimalListing>> getListings() async {
+    if (animaDemoMode) {
+      return demoListingData.map(AnimalListing.fromJson).toList();
+    }
     final response = await _client.get(
-      _uri(animaDemoMode ? '/api/v1/demo/listings/'
-          : '/api/v1/listings/'),
+      _uri('/api/v1/listings/'),
     ).timeout(const Duration(seconds: 15));
     final payload = _decode(response);
     final raw = payload['results'] as List<dynamic>? ?? [];
