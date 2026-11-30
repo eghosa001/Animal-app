@@ -14,6 +14,11 @@ import 'package:http_parser/http_parser.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+/// Demo is an explicit debug-only preview with no real marketplace or custody.
+const bool animaDemoMode =
+    bool.fromEnvironment('ANIMA_DEMO_MODE') &&
+    !bool.fromEnvironment('dart.vm.product');
+
 const apiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
   defaultValue: 'http://127.0.0.1:8000',
@@ -40,6 +45,7 @@ class AnimalListing {
     required this.currency,
     required this.priceMinor,
     required this.photoUrls,
+    this.isDemo = false,
   });
 
   final String id;
@@ -53,6 +59,7 @@ class AnimalListing {
   final String currency;
   final int priceMinor;
   final List<String> photoUrls;
+  final bool isDemo;
 
   factory AnimalListing.fromJson(Map<String, dynamic> json) {
     final species = json['species'] as Map<String, dynamic>? ?? {};
@@ -68,6 +75,7 @@ class AnimalListing {
       currency: json['currency'] as String? ?? 'NGN',
       priceMinor: (json['price_minor'] as num?)?.toInt() ?? 0,
       photoUrls: (json['photo_urls'] as List<dynamic>? ?? []).whereType<String>().toList(),
+      isDemo: json['is_demo'] == true,
     );
   }
 
@@ -999,9 +1007,10 @@ class ApiClient {
   /// Public, paginated list of safety-reviewed videos.
   Future<AnimalVideoPage> getVideoFeed({int page = 1}) async {
     if (page < 1) throw const ApiFailure('Invalid video page');
-    final response = await _optionalAuthGet(
-      '/api/v1/feed/videos/?page=$page',
-    );
+    final response = animaDemoMode
+        ? await _client.get(_uri('/api/v1/demo/videos/?page=$page'))
+            .timeout(const Duration(seconds: 15))
+        : await _optionalAuthGet('/api/v1/feed/videos/?page=$page');
     final data = _decode(response);
     final raw = data['results'];
     if (raw is! List) throw const ApiFailure('Unexpected video response');
@@ -1023,14 +1032,16 @@ class ApiClient {
       throw const ApiFailure('Invalid animal listing');
     }
     final response = await _client.get(
-      _uri('/api/v1/listings/$id/'),
+      _uri(animaDemoMode ? '/api/v1/demo/listings/$id/'
+          : '/api/v1/listings/$id/'),
     ).timeout(const Duration(seconds: 15));
     return AnimalListing.fromJson(_decode(response));
   }
 
   Future<List<AnimalListing>> getListings() async {
     final response = await _client.get(
-      _uri('/api/v1/listings/'),
+      _uri(animaDemoMode ? '/api/v1/demo/listings/'
+          : '/api/v1/listings/'),
     ).timeout(const Duration(seconds: 15));
     final payload = _decode(response);
     final raw = payload['results'] as List<dynamic>? ?? [];
