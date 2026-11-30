@@ -1,0 +1,52 @@
+import 'package:anima_app/core/api_client.dart';
+import 'package:anima_app/demo/demo_catalog.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/testing.dart';
+
+void main() {
+  test('explicit demo build uses licensed sample videos without API traffic',
+      () async {
+    expect(animaDemoMode, true);
+    var calls = 0;
+    final api = ApiClient(
+      baseUrl: 'https://api.example.invalid',
+      client: MockClient((request) async {
+        calls++;
+        throw StateError('Demo video catalog must be usable offline');
+      }),
+    );
+    final page = await api.getVideoFeed();
+    expect(page.posts.length, 4);
+    expect(page.hasMore, false);
+    expect(page.posts.every((video) => video.isDemo), true);
+    expect(page.posts.every((video) => video.listing!.isDemo), true);
+    expect(page.posts.every((video) =>
+      video.playbackUrl.startsWith('https://assets.mixkit.co/videos/')), true);
+    expect((await api.getVideoFeed(page: 2)).posts, isEmpty);
+    expect(calls, 0);
+    api.dispose();
+  });
+
+  test('demo sample animals and profiles cannot turn into real listing links',
+      () async {
+    final api = ApiClient(
+      client: MockClient((request) async =>
+        throw StateError('No API access in demo mode')),
+    );
+    final all = await api.getListings();
+    expect(all.length, 2);
+    expect(all.every((item) => item.isDemo), true);
+    expect(all.first.title, contains('DEMO'));
+    expect(all.first.displayPrice, '₦300000.00');
+    final item = await api.getListing(demoDogListingId);
+    expect(item.isDemo, true);
+    expect(item.sellerName, 'Anima Demo Breeder');
+    expect(item.photoUrls.single,
+      'https://assets.mixkit.co/videos/1491/1491-thumb-720-0.jpg');
+    expect(
+      () => api.getListing('22222222-2222-4222-8222-222222222299'),
+      throwsA(isA<ApiFailure>()),
+    );
+    api.dispose();
+  });
+}
