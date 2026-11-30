@@ -72,21 +72,25 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
       setState(() {
         if (reset) _posts.clear();
         _posts.addAll(result.posts);
-        if (reset && widget.initialVideoId != null) {
-          final start = _posts.indexWhere((video) => video.id == widget.initialVideoId);
-          if (start >= 0) {
-            _active = start;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && _pageController.hasClients) {
-                _pageController.jumpToPage(start);
-              }
-            });
-          }
+        if (reset) {
+          final start = widget.initialVideoId == null
+              ? 0
+              : _posts.indexWhere((video) => video.id == widget.initialVideoId);
+          _active = start < 0 ? 0 : start;
+          final targetPage = _active;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _pageController.hasClients) {
+              _pageController.jumpToPage(targetPage);
+            }
+          });
         }
         _hasMore = result.hasMore;
         _page = requestedPage + 1;
         _error = null;
       });
+    } on ApiFailure catch (error) {
+      if (!mounted || requestGeneration != _loadGeneration) return;
+      setState(() => _error = error.message);
     } catch (_) {
       if (!mounted || requestGeneration != _loadGeneration) return;
       setState(() => _error = 'Could not load animal videos. Check your connection.');
@@ -180,7 +184,10 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
             post: post,
             api: widget.api,
             active: index == _active,
-            onBlocked: () => unawaited(_loadPage(reset: true)),
+            onBlocked: () {
+              setState(() => _posts.clear());
+              unawaited(_loadPage(reset: true));
+            },
             onReactionChanged: (count, liked) {
               final i = _posts.indexWhere((item) => item.id == post.id);
               if (i >= 0 && mounted) {
