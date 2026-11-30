@@ -102,12 +102,3 @@ class DemoListingDetailView(APIView):
                 return Response(listing)
         raise Http404("No such demo animal")
 
-
-class DemoRefuseWriteView(APIView):
-    permission_classes = (AllowAny,)
-
-    def post(self, request, *args, **kwargs):
-        return Response(
-            {"detail": "Demo content cannot be purchased, messaged or edited"},
-            status=403,
-        )
