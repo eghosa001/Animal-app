@@ -55,7 +55,10 @@ the explicitly restricted seed command runs. The reserved .invalid addresses
 cannot receive real email and remain unverified. Demo logins are **not** impersonated identities and
 do not confer real seller approval or provide any staff permission.
 
-Use a separate development database and private environment:
+Use a separate development database and private environment. The shortest route
+is `bash scripts/start-demo.sh` from the repository root; it starts the local
+Docker API, privately prompts for two passwords, and creates the restricted
+sample users. You can also run the underlying steps manually:
 
 ```sh
 ANIMA_DEMO_MODE=true docker compose --profile app up --build -d
