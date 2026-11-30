@@ -16,10 +16,13 @@ import 'package:http_parser/http_parser.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
-/// Debug-only sample viewer; production binaries unconditionally disable it.
-const bool animaDemoMode =
-    bool.fromEnvironment('ANIMA_DEMO_MODE') &&
-    !bool.fromEnvironment('dart.vm.product');
+/// Explicit, read-only client-preview distribution, separate from production.
+const bool animaClientPreview = bool.fromEnvironment('ANIMA_CLIENT_PREVIEW');
+
+/// The legacy demo flag is still ignored in normal release builds.
+const bool animaDemoMode = animaClientPreview ||
+    (bool.fromEnvironment('ANIMA_DEMO_MODE') &&
+        !bool.fromEnvironment('dart.vm.product'));
 
 const apiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
@@ -100,7 +103,12 @@ class ApiClient {
   final FlutterSecureStorage _storage;
   final String _baseUrl;
 
-  Uri _uri(String path) => Uri.parse('$_baseUrl$path');
+  Uri _uri(String path) {
+    if (animaClientPreview) {
+      throw const ApiFailure('Real API access is disabled in the client preview.');
+    }
+    return Uri.parse('$_baseUrl$path');
+  }
 
   Map<String, dynamic> _decode(http.Response response) {
     Map<String, dynamic> body;

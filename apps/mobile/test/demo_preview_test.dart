@@ -43,6 +43,20 @@ void main() {
     api.dispose();
   }, skip: !animaDemoMode);
 
+  test('release client preview blocks real API requests', () async {
+    var calls = 0;
+    final api = ApiClient(
+      client: MockClient((request) async {
+        calls++;
+        throw StateError('Preview must not call the API');
+      }),
+    );
+    await expectLater(api.login('test@example.invalid', 'not-a-real-password'),
+      throwsA(isA<ApiFailure>()));
+    expect(calls, 0);
+    api.dispose();
+  }, skip: !animaClientPreview);
+
   test('demo sample animals and profiles cannot turn into real listing links',
       () async {
     final api = ApiClient(

@@ -66,8 +66,16 @@ Five-tab shell with video-first Home (development PR pending), light/dark stylin
 ## Security
 Do not embed secret API tokens, user passwords or payment keys in Dart defines or source. All money and listing permissions are enforced on backend. Dart --dart-define is build-time configuration, not secret storage. Store refresh/access tokens in Flutter Secure Storage; production network must use HTTPS.
 
-## Test APK from CI
-After the Android build job passes, open the successful **Flutter quality** GitHub Actions run and download the `anima-m0-debug-apk` artifact. It is an unsigned-for-distribution debug build for development devices only. Use `adb reverse tcp:8000 tcp:8000` on a USB-connected Android phone if the app should reach the local API. Do not publish the debug APK to Play Store. Its application ID is temporary.
+## Client-preview APK from CI
+
+After the **Flutter quality** Android ARM64 client-preview release job passes,
+download the `anima-client-preview-arm64-release` artifact and extract
+`Anima-client-preview-arm64.apk`. This is an optimized release-mode APK for
+private review on 64-bit ARM Android phones, not a store-signed production build.
+The generated runner uses a temporary signing key, a separate preview application
+ID and HTTPS media access. The video feed, fictional market and eight theme
+choices are available without a backend; actual API calls are blocked.
+The older debug APK is a separate installation.
 
 ## Known limitations
 - Backend serves approved animal images and private evidence through authorized API routes; mobile creation/editing of private individual-animal drafts and gallery upload/removal are implemented. Video-first player/read API are under review; video upload and live media processing, chat, health documents, group/litter inventory, real payment checkout and production deployment are not implemented.

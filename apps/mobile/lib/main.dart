@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'core/api_client.dart';
+import 'core/client_themes.dart';
 import 'demo/demo_placeholder_page.dart';
 import 'demo/demo_account_page.dart';
 import 'blocked_accounts_page.dart';
@@ -21,29 +22,42 @@ void main() {
   runApp(const AnimaApp());
 }
 
-class AnimaApp extends StatelessWidget {
-  const AnimaApp({super.key});
+class AnimaApp extends StatefulWidget {
+  const AnimaApp({super.key, this.api, this.enableThemePreview = animaDemoMode});
+  final ApiClient? api;
+  final bool enableThemePreview;
+
+  @override
+  State<AnimaApp> createState() => _AnimaAppState();
+}
+
+class _AnimaAppState extends State<AnimaApp> {
+  ClientPalette _palette = ClientPalette.forest;
 
   @override
   Widget build(BuildContext context) {
+    final preview = widget.enableThemePreview;
     const seed = Color(0xFF18754A);
     return MaterialApp(
       title: 'Anima',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(useMaterial3: true, colorSchemeSeed: seed),
-      darkTheme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: seed,
-        brightness: Brightness.dark,
+      theme: preview ? _palette.theme : ThemeData(useMaterial3: true, colorSchemeSeed: seed),
+      darkTheme: ThemeData(useMaterial3: true, colorSchemeSeed: seed, brightness: Brightness.dark),
+      themeMode: preview ? ThemeMode.light : ThemeMode.system,
+      home: AppShell(
+        api: widget.api,
+        previewPalette: preview ? _palette : null,
+        onPaletteChanged: preview ? (palette) => setState(() => _palette = palette) : null,
       ),
-      home: const AppShell(),
     );
   }
 }
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, this.api});
+  const AppShell({super.key, this.api, this.previewPalette, this.onPaletteChanged});
   final ApiClient? api;
+  final ClientPalette? previewPalette;
+  final ValueChanged<ClientPalette>? onPaletteChanged;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -80,8 +94,17 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  Future<void> _openThemes() async {
+    final current = widget.previewPalette;
+    if (current == null) return;
+    final selected = await showClientThemePicker(context, current);
+    if (mounted && selected != null) widget.onPaletteChanged?.call(selected);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final preview = widget.previewPalette != null;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     Widget body;
     switch (_selected) {
       case 0:
@@ -90,6 +113,7 @@ class _AppShellState extends State<AppShell> {
           openMarket: () => setState(() => _selected = 1),
           openListing: _openListing,
           openCreator: _openCreator,
+          openThemes: preview ? _openThemes : null,
         );
       case 1:
         body = MarketplacePage(api: _api);
@@ -118,13 +142,24 @@ class _AppShellState extends State<AppShell> {
     }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: _selected == 0 ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      value: _selected == 0 || isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
       backgroundColor: _selected == 0 ? Colors.black : null,
-      appBar: _selected == 0 ? null : AppBar(title: const Text('Anima')),
+      appBar: _selected == 0 ? null : AppBar(
+        title: const Text('Anima'),
+        actions: [
+          if (preview)
+            IconButton(
+              key: const Key('open-theme-picker'),
+              tooltip: 'Switch theme',
+              icon: const Icon(Icons.palette_outlined),
+              onPressed: _openThemes,
+            ),
+        ],
+      ),
       body: _selected == 0 ? body : SafeArea(child: body),
       bottomNavigationBar: Theme(
-        data: _selected == 0
+        data: _selected == 0 && !preview
             ? ThemeData.dark(useMaterial3: true)
             : Theme.of(context),
         child: NavigationBar(
