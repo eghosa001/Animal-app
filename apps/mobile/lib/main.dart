@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'core/api_client.dart';
 import 'demo/demo_placeholder_page.dart';
+import 'demo/demo_account_page.dart';
 import 'blocked_accounts_page.dart';
 import 'order_intents_page.dart';
 import 'chat_inbox_page.dart';
@@ -95,7 +96,9 @@ class _AppShellState extends State<AppShell> {
           openAccount: () => setState(() => _selected = 4),
         );
       default:
-        body = AccountPage(api: _api);
+        body = animaDemoMode
+            ? const DemoAccountPreviewPage()
+            : AccountPage(api: _api);
     }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
