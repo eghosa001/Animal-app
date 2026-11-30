@@ -72,6 +72,7 @@ void main() {
         api: api,
         openMarket: () {},
         openListing: (_) async {},
+        openCreator: (_) async {},
       ),
     )));
     await tester.pumpAndSettle();
@@ -98,6 +99,7 @@ void main() {
         api: api,
         openMarket: () {},
         openListing: (_) async {},
+        openCreator: (_) async {},
       ),
     )));
     await tester.pumpAndSettle();
