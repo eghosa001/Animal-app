@@ -11,6 +11,7 @@ import 'create_hub_page.dart';
 import 'password_recovery_page.dart';
 import 'listing_detail_page.dart';
 import 'video_feed_page.dart';
+import 'creator_profile_page.dart';
 import 'revoke_sessions_page.dart';
 import 'seller_media_page.dart';
 import 'seller_listings_page.dart';
@@ -58,6 +59,27 @@ class _AppShellState extends State<AppShell> {
     super.dispose();
   }
 
+  Future<void> _openListing(String id) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (context) => ListingDetailPage(api: _api, listingId: id),
+      ),
+    );
+  }
+
+  Future<void> _openCreator(String creatorId) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (context) => CreatorProfilePage(
+          api: _api,
+          creatorId: creatorId,
+          openListing: _openListing,
+          openCreator: _openCreator,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     Widget body;
@@ -66,14 +88,8 @@ class _AppShellState extends State<AppShell> {
         body = VideoFeedPage(
           api: _api,
           openMarket: () => setState(() => _selected = 1),
-          openListing: (id) async {
-            await Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (context) =>
-                    ListingDetailPage(api: _api, listingId: id),
-              ),
-            );
-          },
+          openListing: _openListing,
+          openCreator: _openCreator,
         );
       case 1:
         body = MarketplacePage(api: _api);

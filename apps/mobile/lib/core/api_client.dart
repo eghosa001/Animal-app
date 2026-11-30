@@ -8,6 +8,7 @@ import 'chat_models.dart';
 import 'offer_models.dart';
 import 'order_intent_models.dart';
 import 'video_feed_models.dart';
+import 'creator_models.dart';
 import '../demo/demo_catalog.dart';
 
 import 'package:http_parser/http_parser.dart';
@@ -919,6 +920,71 @@ class ApiClient {
     }
   }
 
+  /// Guest-readable, reviewed-only public creator profile.
+  Future<CreatorPublicProfile> getCreatorProfile(String creatorId) async {
+    if (!RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(creatorId)) {
+      throw const ApiFailure('Invalid creator reference');
+    }
+    if (animaDemoMode) {
+      if (creatorId != demoSellerId) {
+        throw const ApiFailure('Sample creator not found');
+      }
+      return const CreatorPublicProfile(
+        id: demoSellerId,
+        displayName: 'Anima Demo Breeder',
+        videosCount: 4,
+        followersCount: 0,
+        isFollowing: false,
+        isSelf: false,
+        isDemo: true,
+      );
+    }
+    final response = await _optionalAuthGet(
+      '/api/v1/feed/creators/$creatorId/',
+    );
+    try {
+      return CreatorPublicProfile.fromJson(_decode(response));
+    } on FormatException {
+      throw const ApiFailure('Unexpected creator profile response');
+    }
+  }
+
+  /// Idempotent follow/unfollow. Demo never simulates authenticated follows.
+  Future<CreatorPublicProfile> setCreatorFollowing(
+      String creatorId, bool follow) async {
+    if (animaDemoMode) {
+      throw const ApiFailure('Following is disabled in the sample preview');
+    }
+    if (!RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(creatorId)) {
+      throw const ApiFailure('Invalid creator reference');
+    }
+    final uri = _uri('/api/v1/feed/creators/$creatorId/follow/');
+    Future<http.Response> send(String token) {
+      final headers = {'Authorization': 'Bearer $token'};
+      return follow
+          ? _client.put(uri, headers: headers).timeout(const Duration(seconds: 15))
+          : _client.delete(uri, headers: headers).timeout(const Duration(seconds: 15));
+    }
+
+    var access = await _storage.read(key: 'anima_access');
+    if (access == null) {
+      throw const ApiFailure('Sign in and verify your email to follow creators');
+    }
+    var response = await send(access);
+    if (response.statusCode == 401) {
+      access = await _refresh();
+      if (access == null) {
+        throw const ApiFailure('Session expired. Sign in again.');
+      }
+      response = await send(access);
+    }
+    try {
+      return CreatorPublicProfile.fromJson(_decode(response));
+    } on FormatException {
+      throw const ApiFailure('Unexpected follow response');
+    }
+  }
+
   /// Preserve blocked-user and own-reaction filtering for signed-in viewers.
   /// Never silently fall back to anonymous visibility after an expired login.
   Future<http.Response> _optionalAuthGet(String path) async {
@@ -1006,18 +1072,33 @@ class ApiClient {
   }
 
   /// Public, paginated list of safety-reviewed videos.
-  Future<AnimalVideoPage> getVideoFeed({int page = 1}) async {
-    if (page < 1) throw const ApiFailure('Invalid video page');
+  Future<AnimalVideoPage> getVideoFeed({
+    int page = 1,
+    String? creatorId,
+    bool followingOnly = false,
+  }) async {
+    if (page < 1 || (creatorId != null &&
+        !RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(creatorId))) {
+      throw const ApiFailure('Invalid video page or creator reference');
+    }
     if (animaDemoMode) {
+      final samples = demoVideoData.where((video) =>
+          !followingOnly &&
+          (creatorId == null || video['creator_id'] == creatorId));
       return AnimalVideoPage(
         posts: page == 1
-            ? demoVideoData.map(AnimalVideoPost.fromJson).toList()
+            ? samples.map(AnimalVideoPost.fromJson).toList()
             : const <AnimalVideoPost>[],
         hasMore: false,
       );
     }
+    final query = <String>[
+      'page=$page',
+      if (creatorId != null) 'creator_id=$creatorId',
+      if (followingOnly) 'following=1',
+    ].join('&');
     final response = await _optionalAuthGet(
-      '/api/v1/feed/videos/?page=$page',
+      '/api/v1/feed/videos/?$query',
     );
     final data = _decode(response);
     final raw = data['results'];

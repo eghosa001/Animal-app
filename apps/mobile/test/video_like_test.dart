@@ -23,7 +23,9 @@ class FakeVideoReactionApi extends ApiClient {
   int count = 4;
 
   @override
-  Future<AnimalVideoPage> getVideoFeed({int page = 1}) async {
+  Future<AnimalVideoPage> getVideoFeed({
+    int page = 1, String? creatorId, bool followingOnly = false,
+  }) async {
     return const AnimalVideoPage(posts: [clip], hasMore: false);
   }
 
@@ -72,6 +74,7 @@ void main() {
         api: api,
         openMarket: () {},
         openListing: (_) async {},
+        openCreator: (_) async {},
       ),
     )));
     await tester.pumpAndSettle();
@@ -98,6 +101,7 @@ void main() {
         api: api,
         openMarket: () {},
         openListing: (_) async {},
+        openCreator: (_) async {},
       ),
     )));
     await tester.pumpAndSettle();

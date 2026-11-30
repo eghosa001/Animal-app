@@ -168,3 +168,33 @@ class VideoCommentReviewEvent(models.Model):
 
     class Meta:
         ordering = ("-created_at",)
+
+
+class CreatorFollow(models.Model):
+    """One private follower->creator edge. No raw follower list is public."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    follower = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        related_name="following_animal_creators",
+    )
+    creator = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        related_name="followers_of_animal_creator",
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("follower", "creator"), name="anima_creator_one_follow",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(follower=models.F("creator")),
+                name="anima_creator_no_self_follow",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=("creator", "-created_at"), name="anima_creator_follow_idx",
+            ),
+        ]

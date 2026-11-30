@@ -14,11 +14,17 @@ class VideoFeedPage extends StatefulWidget {
     required this.api,
     required this.openMarket,
     required this.openListing,
+    required this.openCreator,
+    this.creatorId,
+    this.initialVideoId,
     super.key,
   });
   final ApiClient api;
   final VoidCallback openMarket;
   final Future<void> Function(String) openListing;
+  final Future<void> Function(String) openCreator;
+  final String? creatorId;
+  final String? initialVideoId;
 
   @override
   State<VideoFeedPage> createState() => _VideoFeedPageState();
@@ -26,12 +32,15 @@ class VideoFeedPage extends StatefulWidget {
 
 class _VideoFeedPageState extends State<VideoFeedPage> {
   final List<AnimalVideoPost> _posts = [];
+  final PageController _pageController = PageController();
   bool _loading = true;
   bool _loadingMore = false;
   bool _hasMore = true;
   int _page = 1;
   int _active = 0;
   String? _error;
+  bool _followingOnly = false;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
@@ -42,6 +51,7 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
   Future<void> _loadPage({required bool reset}) async {
     if (!reset && (_loadingMore || !_hasMore)) return;
     if (reset) {
+      _loadGeneration++;
       setState(() {
         _loading = true;
         _error = null;
@@ -51,27 +61,64 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
       setState(() => _loadingMore = true);
     }
     final requestedPage = reset ? 1 : _page;
+    final requestGeneration = _loadGeneration;
     try {
-      final result = await widget.api.getVideoFeed(page: requestedPage);
-      if (!mounted) return;
+      final result = await widget.api.getVideoFeed(
+        page: requestedPage,
+        creatorId: widget.creatorId,
+        followingOnly: _followingOnly,
+      );
+      if (!mounted || requestGeneration != _loadGeneration) return;
       setState(() {
         if (reset) _posts.clear();
         _posts.addAll(result.posts);
+        if (reset) {
+          final start = widget.initialVideoId == null
+              ? 0
+              : _posts.indexWhere((video) => video.id == widget.initialVideoId);
+          _active = start < 0 ? 0 : start;
+          final targetPage = _active;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _pageController.hasClients) {
+              _pageController.jumpToPage(targetPage);
+            }
+          });
+        }
         _hasMore = result.hasMore;
         _page = requestedPage + 1;
         _error = null;
       });
+    } on ApiFailure catch (error) {
+      if (!mounted || requestGeneration != _loadGeneration) return;
+      setState(() => _error = error.message);
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || requestGeneration != _loadGeneration) return;
       setState(() => _error = 'Could not load animal videos. Check your connection.');
     } finally {
-      if (mounted) {
+      if (mounted && requestGeneration == _loadGeneration) {
         setState(() {
           _loading = false;
           _loadingMore = false;
         });
       }
     }
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _selectFeed(bool following) {
+    if (following == _followingOnly || widget.creatorId != null) return;
+    setState(() {
+      _followingOnly = following;
+      _posts.clear();
+      _hasMore = true;
+      _page = 1;
+    });
+    unawaited(_loadPage(reset: true));
   }
 
   @override
@@ -89,7 +136,9 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
               const Icon(Icons.pets_rounded, size: 58, color: Colors.white),
               const SizedBox(height: 16),
               Text(
-                _error == null ? 'No approved animal videos yet' : _error!,
+                _error ?? (_followingOnly
+                  ? 'No videos from followed creators yet'
+                  : 'No approved animal videos yet'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white, fontSize: 18),
               ),
@@ -115,6 +164,7 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
       );
     } else {
       child = PageView.builder(
+        controller: _pageController,
         scrollDirection: Axis.vertical,
         itemCount: _posts.length + (_loadingMore ? 1 : 0),
         onPageChanged: (index) {
@@ -134,7 +184,10 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
             post: post,
             api: widget.api,
             active: index == _active,
-            onBlocked: () => unawaited(_loadPage(reset: true)),
+            onBlocked: () {
+              setState(() => _posts.clear());
+              unawaited(_loadPage(reset: true));
+            },
             onReactionChanged: (count, liked) {
               final i = _posts.indexWhere((item) => item.id == post.id);
               if (i >= 0 && mounted) {
@@ -146,6 +199,7 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
               }
             },
             openListing: widget.openListing,
+            openCreator: widget.openCreator,
           );
         },
       );
@@ -160,20 +214,39 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
             top: MediaQuery.paddingOf(context).top + 12,
             left: 16,
             right: 16,
-            child: const IgnorePointer(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Anima', style: TextStyle(
-                    color: Colors.white, fontSize: 23, fontWeight: FontWeight.bold,
-                    shadows: [Shadow(blurRadius: 5, color: Colors.black)],
-                  )),
-                  Text(animaDemoMode ? 'Demo preview' : 'For You', style: TextStyle(
-                    color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600,
-                    shadows: [Shadow(blurRadius: 5, color: Colors.black)],
-                  )),
-                ],
-              ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Anima', style: TextStyle(
+                  color: Colors.white, fontSize: 23, fontWeight: FontWeight.bold,
+                  shadows: [Shadow(blurRadius: 5, color: Colors.black)],
+                )),
+                if (!animaDemoMode && widget.creatorId == null)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextButton(
+                        key: const Key('for-you-feed'),
+                        onPressed: () => _selectFeed(false),
+                        child: Text('For You', style: TextStyle(
+                          color: _followingOnly ? Colors.white70 : Colors.white,
+                          fontWeight: _followingOnly ? FontWeight.normal : FontWeight.bold,
+                        )),
+                      ),
+                      TextButton(
+                        key: const Key('following-feed'),
+                        onPressed: () => _selectFeed(true),
+                        child: Text('Following', style: TextStyle(
+                          color: _followingOnly ? Colors.white : Colors.white70,
+                          fontWeight: _followingOnly ? FontWeight.bold : FontWeight.normal,
+                        )),
+                      ),
+                    ],
+                  )
+                else
+                  Text(animaDemoMode ? 'Demo preview' : 'Creator videos',
+                    style: const TextStyle(color: Colors.white, fontSize: 16)),
+              ],
             ),
           ),
           if (_posts.isNotEmpty && _error != null)
@@ -205,6 +278,7 @@ class _AnimalVideoTile extends StatefulWidget {
     required this.onReactionChanged,
     required this.active,
     required this.openListing,
+    required this.openCreator,
     super.key,
   });
   final AnimalVideoPost post;
@@ -213,6 +287,7 @@ class _AnimalVideoTile extends StatefulWidget {
   final void Function(int count, bool liked) onReactionChanged;
   final bool active;
   final Future<void> Function(String) openListing;
+  final Future<void> Function(String) openCreator;
 
   @override
   State<_AnimalVideoTile> createState() => _AnimalVideoTileState();
@@ -316,6 +391,18 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
       if (mounted && widget.active && controller == _controller && _ready) {
         await controller?.play();
         if (mounted) setState(() {});
+      }
+    }
+  }
+
+  Future<void> _openCreator(String creatorId) async {
+    final controller = _controller;
+    if (controller != null && _ready) await controller.pause();
+    try {
+      await widget.openCreator(creatorId);
+    } finally {
+      if (mounted && widget.active && _ready && controller == _controller) {
+        await controller?.play();
       }
     }
   }
@@ -546,9 +633,25 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
                       style: TextStyle(color: Colors.amberAccent, fontSize: 12,
                         fontWeight: FontWeight.bold)),
                   ),
-                Text('@${widget.post.creatorName}', style: const TextStyle(
-                  fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white,
-                )),
+                if (widget.post.creatorId.isNotEmpty)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      key: const Key('video-creator-profile'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.zero,
+                      ),
+                      onPressed: () => unawaited(_openCreator(widget.post.creatorId)),
+                      child: Text('@${widget.post.creatorName}', style: const TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.bold,
+                      )),
+                    ),
+                  )
+                else
+                  Text('@${widget.post.creatorName}', style: const TextStyle(
+                    fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white,
+                  )),
                 const SizedBox(height: 8),
                 Text(widget.post.caption, maxLines: 3,
                   overflow: TextOverflow.ellipsis,

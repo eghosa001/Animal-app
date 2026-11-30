@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 from modules.accounts.models import SellerProfile, User
 from modules.chats.models import ChatMessage
 from modules.listings.models import Listing
-from modules.social.models import VideoComment, VideoPost
+from modules.social.models import CreatorFollow, VideoComment, VideoPost
 from modules.social.comments import visible_video
 
 from .models import SafetyReport, UserBlock
@@ -50,6 +50,12 @@ class BlocksView(WriteRateMixin, generics.ListCreateAPIView):
         block, created = UserBlock.objects.get_or_create(
             blocker=request.user, blocked=target,
         )
+        # Blocking permanently removes follow edges in BOTH directions.
+        # Unblocking must never silently restore a prior following relationship.
+        CreatorFollow.objects.filter(
+            Q(follower=request.user, creator=target)
+            | Q(follower=target, creator=request.user)
+        ).delete()
         return Response(
             BlockReadSerializer(block).data, status=201 if created else 200,
         )

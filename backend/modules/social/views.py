@@ -5,13 +5,13 @@ from modules.safety.models import UserBlock
 from django.shortcuts import get_object_or_404
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import NotAuthenticated, PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 
-from .models import VideoLike, VideoPost
+from .models import CreatorFollow, VideoLike, VideoPost
 from .serializers import VideoPostSerializer
 
 
@@ -20,6 +20,19 @@ class PublicVideoFeedView(ListAPIView):
     serializer_class = VideoPostSerializer
 
     def get_queryset(self):
+        following = self.request.query_params.get("following")
+        if following is not None:
+            if following != "1":
+                raise ValidationError({"following": "Use 1 to see followed creators"})
+            if not self.request.user.is_authenticated:
+                raise NotAuthenticated("Sign in to see followed creators")
+        creator_id = self.request.query_params.get("creator_id")
+        if creator_id:
+            from uuid import UUID
+            try:
+                creator_id = UUID(creator_id)
+            except (ValueError, TypeError, AttributeError):
+                raise ValidationError({"creator_id": "Invalid creator reference"}) from None
         # Without a trusted delivery domain, never advertise unplayable clips.
         if not settings.VIDEO_DELIVERY_HOST:
             return VideoPost.objects.none()
@@ -47,6 +60,14 @@ class PublicVideoFeedView(ListAPIView):
                 ), distinct=True,
             )
         )
+        if creator_id:
+            queryset = queryset.filter(creator_id=creator_id)
+        if following == "1":
+            queryset = queryset.filter(
+                creator_id__in=CreatorFollow.objects.filter(
+                    follower=self.request.user,
+                ).values("creator_id")
+            )
         if self.request.user.is_authenticated:
             queryset = queryset.annotate(
                 viewer_has_liked=Exists(VideoLike.objects.filter(
