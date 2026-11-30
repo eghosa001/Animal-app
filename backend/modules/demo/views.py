@@ -54,7 +54,11 @@ class DemoVideosView(APIView):
                     "creator_name": video["creator_name"],
                     "caption": video["caption"],
                     "playback_url": video["playback_url"],
-                    "poster_url": "",
+                    "poster_url": (
+                        "https://assets.mixkit.co/videos/1491/1491-thumb-720-0.jpg"
+                        if video["listing_id"] == str(DEMO_LISTINGS[0]["id"]) else
+                        "https://assets.mixkit.co/videos/1779/1779-thumb-720-0.jpg"
+                    ),
                     "listing": {
                         key: listing[key] for key in (
                             "id", "title", "price_minor", "currency", "region", "is_demo",
