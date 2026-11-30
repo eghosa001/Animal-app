@@ -96,7 +96,7 @@ class DemoSafetyTests(APITestCase):
             self.assertEqual(str(person.pk), fixture["id"])
             self.assertFalse(person.is_staff)
             self.assertFalse(person.is_superuser)
-            self.assertTrue(person.is_email_verified)
+            self.assertFalse(person.is_email_verified)
             self.assertTrue(person.check_password(passwords[
                 "ANIMA_DEMO_" + fixture["role"].upper() + "_PASSWORD"
             ]))
