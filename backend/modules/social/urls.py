@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import PublicVideoFeedView, VideoLikeView
+from .creator_views import CreatorFollowView, PublicCreatorProfileView
 from .comments import VideoCommentsView, VideoCommentDeleteView
 from .upload_views import (
     MyVideoPostsView, StreamWebhookView, VideoUploadCapabilitiesView,
@@ -9,6 +10,8 @@ from .upload_views import (
 
 urlpatterns = [
     path("videos/", PublicVideoFeedView.as_view(), name="public-video-feed"),
+    path("creators/<uuid:creator_id>/", PublicCreatorProfileView.as_view(), name="public-creator-profile"),
+    path("creators/<uuid:creator_id>/follow/", CreatorFollowView.as_view(), name="creator-follow"),
     path("videos/<uuid:video_id>/like/", VideoLikeView.as_view(), name="video-like"),
     path("videos/<uuid:video_id>/comments/", VideoCommentsView.as_view(), name="video-comments"),
     path("videos/<uuid:video_id>/comments/<uuid:comment_id>/",
