@@ -17,6 +17,7 @@ class VideoFeedPage extends StatefulWidget {
     required this.openCreator,
     this.creatorId,
     this.initialVideoId,
+    this.openThemes,
     super.key,
   });
   final ApiClient api;
@@ -25,6 +26,7 @@ class VideoFeedPage extends StatefulWidget {
   final Future<void> Function(String) openCreator;
   final String? creatorId;
   final String? initialVideoId;
+  final VoidCallback? openThemes;
 
   @override
   State<VideoFeedPage> createState() => _VideoFeedPageState();
@@ -246,6 +248,13 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
                 else
                   Text(animaDemoMode ? 'Demo preview' : 'Creator videos',
                     style: const TextStyle(color: Colors.white, fontSize: 16)),
+                if (widget.openThemes != null)
+                  IconButton.filledTonal(
+                    key: const Key('open-theme-picker'),
+                    tooltip: 'Switch theme',
+                    onPressed: widget.openThemes,
+                    icon: const Icon(Icons.palette_outlined),
+                  ),
               ],
             ),
           ),
