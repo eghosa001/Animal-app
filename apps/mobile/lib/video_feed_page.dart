@@ -16,6 +16,7 @@ class VideoFeedPage extends StatefulWidget {
     required this.openListing,
     required this.openCreator,
     this.creatorId,
+    this.initialVideoId,
     super.key,
   });
   final ApiClient api;
@@ -23,6 +24,7 @@ class VideoFeedPage extends StatefulWidget {
   final Future<void> Function(String) openListing;
   final Future<void> Function(String) openCreator;
   final String? creatorId;
+  final String? initialVideoId;
 
   @override
   State<VideoFeedPage> createState() => _VideoFeedPageState();
@@ -30,6 +32,7 @@ class VideoFeedPage extends StatefulWidget {
 
 class _VideoFeedPageState extends State<VideoFeedPage> {
   final List<AnimalVideoPost> _posts = [];
+  final PageController _pageController = PageController();
   bool _loading = true;
   bool _loadingMore = false;
   bool _hasMore = true;
@@ -69,6 +72,17 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
       setState(() {
         if (reset) _posts.clear();
         _posts.addAll(result.posts);
+        if (reset && widget.initialVideoId != null) {
+          final start = _posts.indexWhere((video) => video.id == widget.initialVideoId);
+          if (start >= 0) {
+            _active = start;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && _pageController.hasClients) {
+                _pageController.jumpToPage(start);
+              }
+            });
+          }
+        }
         _hasMore = result.hasMore;
         _page = requestedPage + 1;
         _error = null;
@@ -84,6 +98,12 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
         });
       }
     }
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
   }
 
   void _selectFeed(bool following) {
@@ -140,6 +160,7 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
       );
     } else {
       child = PageView.builder(
+        controller: _pageController,
         scrollDirection: Axis.vertical,
         itemCount: _posts.length + (_loadingMore ? 1 : 0),
         onPageChanged: (index) {
