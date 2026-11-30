@@ -3,7 +3,9 @@
 This milestone gives the owner a **usable Android debug demonstration** without a
 production backend. Launching the debug demo opens the full-height swipeable
 animal feed containing four licensed example MP4 clips (two dog, two cat),
-with sample seller tags, and two clearly fake example listings. Demo content
+with sample seller tags, and two clearly fake example listings. The Profile tab
+switches between an offline sample buyer and breeder (not authenticated).
+Demo content
 is read-only: it cannot cause a message, video upload, animal sale, payment,
 staff approval, escrow, or a live listing.
 
