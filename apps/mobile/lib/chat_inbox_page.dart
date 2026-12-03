@@ -21,6 +21,8 @@ class ChatInboxPage extends StatefulWidget {
 
 class _ChatInboxPageState extends State<ChatInboxPage> {
   late Future<List<ChatConversation>> _inbox;
+  String _query = '';
+  bool _unreadOnly = false;
 
   @override
   void initState() {
@@ -88,8 +90,9 @@ class _ChatInboxPageState extends State<ChatInboxPage> {
             ),
           );
         }
-        final inbox = snapshot.data ?? [];
-        if (inbox.isEmpty) {
+        final all = snapshot.data ?? [];
+        final inbox = all.where((item) => (!_unreadOnly || item.unreadCount > 0) && '${item.counterpartyName} ${item.listingTitle}'.toLowerCase().contains(_query.trim().toLowerCase())).toList();
+        if (all.isEmpty) {
           return Center(child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
@@ -113,7 +116,13 @@ class _ChatInboxPageState extends State<ChatInboxPage> {
             ),
           ));
         }
-        return RefreshIndicator(
+        return Column(children: [
+          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: TextField(key: const Key('chat-search'), onChanged: (value) => setState(() => _query = value), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Search conversations', border: OutlineInputBorder()))),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Row(children: [
+            Expanded(child: Text('Messages', style: Theme.of(context).textTheme.titleLarge)),
+            FilterChip(key: const Key('chat-unread-filter'), label: const Text('Unread'), selected: _unreadOnly, onSelected: (value) => setState(() => _unreadOnly = value)),
+          ])),
+          if (inbox.isEmpty) const Expanded(child: Center(child: Text('No matching conversations.'))) else Expanded(child: RefreshIndicator(
           onRefresh: () async {
             final future = widget.api.getMyConversations();
             setState(() {
@@ -149,7 +158,8 @@ class _ChatInboxPageState extends State<ChatInboxPage> {
               );
             },
           ),
-        );
+        )),
+        ]);
       },
     );
   }
