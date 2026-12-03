@@ -1,6 +1,7 @@
 """Versioned, minimal public API routes."""
 from django.contrib import admin
 from django.urls import include, path
+from django.views.generic import TemplateView
 from rest_framework.routers import DefaultRouter
 
 from config.views import live, ready
@@ -10,6 +11,7 @@ router = DefaultRouter()
 router.register("listings", ListingViewSet, basename="listing")
 
 urlpatterns = [
+    path("", TemplateView.as_view(template_name="faunex/index.html"), name="faunex-home"),
     path("admin/", admin.site.urls),
     path("health/live", live, name="health-live"),
     path("health/ready", ready, name="health-ready"),

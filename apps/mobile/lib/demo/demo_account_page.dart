@@ -17,7 +17,7 @@ class _DemoAccountPreviewPageState extends State<DemoAccountPreviewPage> {
 
   @override
   Widget build(BuildContext context) {
-    final name = _showSeller ? 'Anima Demo Breeder' : 'Anima Demo Buyer';
+    final name = _showSeller ? 'FAUNEX Demo Breeder' : 'FAUNEX Demo Buyer';
     final email = _showSeller ? demoSellerEmail : demoBuyerEmail;
     final color = Theme.of(context).colorScheme;
     return ListView(

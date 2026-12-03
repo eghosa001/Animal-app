@@ -17,10 +17,11 @@ class VideoPostSerializer(serializers.ModelSerializer):
     likes_count = serializers.SerializerMethodField()
     comments_count = serializers.SerializerMethodField()
     is_liked = serializers.SerializerMethodField()
+    is_saved = serializers.SerializerMethodField()
 
     class Meta:
         model = VideoPost
-        fields = ("id", "creator_id", "creator_name", "caption", "playback_url", "poster_url", "listing", "likes_count", "comments_count", "is_liked", "created_at")
+        fields = ("id", "creator_id", "creator_name", "caption", "playback_url", "poster_url", "listing", "likes_count", "comments_count", "is_liked", "is_saved", "created_at")
         read_only_fields = fields
 
     def get_likes_count(self, obj):
@@ -31,6 +32,9 @@ class VideoPostSerializer(serializers.ModelSerializer):
 
     def get_is_liked(self, obj):
         return bool(getattr(obj, "viewer_has_liked", False))
+
+    def get_is_saved(self, obj):
+        return bool(getattr(obj, "viewer_has_saved", False))
 
     def get_playback_url(self, obj):
         host = settings.VIDEO_DELIVERY_HOST

@@ -253,6 +253,23 @@ void main() {
     api.dispose();
   });
 
+  testWidgets('inbox can filter unread conversations and search participants', (tester) async {
+    final api = FakeChatApi();
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: ChatInboxPage(api: api, openAccount: () {}))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('chat-unread-filter')));
+    await tester.pumpAndSettle();
+    expect(find.text('No matching conversations.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('chat-unread-filter')));
+    await tester.enterText(find.byKey(const Key('chat-search')), 'healthy');
+    await tester.pumpAndSettle();
+    expect(find.text('Approved breeder'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('chat-search')), 'unrelated');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching conversations.'), findsOneWidget);
+    api.dispose();
+  });
+
   testWidgets('inbox asks a signed-out buyer to sign in', (tester) async {
     final api = FakeChatApi()..requireLogin = true;
     var opened = false;

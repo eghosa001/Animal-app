@@ -59,6 +59,10 @@ jobs:
           cd apps/mobile
           flutter create --platforms=android,ios --project-name anima_app --org com.anima .
           python3 ../../scripts/configure_ios_photo_permissions.py ios/Runner/Info.plist
+      - name: Generate FAUNEX launcher icons
+        run: |
+          python3 -m pip install 'CairoSVG==2.8.2'
+          python3 scripts/generate_faunex_icons.py apps/mobile
       - name: Isolate client-preview package and allow HTTPS media
         run: python3 scripts/configure_android_client_preview.py apps/mobile/android
       - name: Install Android NDK with retry (network-safe)
@@ -90,7 +94,19 @@ jobs:
           echo "Unable to install Android NDK $ndk after three attempts"
           exit 1
       - name: Compile optimized ARM64 client-preview APK
-        run: cd apps/mobile && flutter build apk --release --target-platform android-arm64 --split-per-abi --dart-define=ANIMA_CLIENT_PREVIEW=true --dart-define=API_BASE_URL=https://preview.invalid
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd apps/mobile
+          for attempt in 1 2 3; do
+            if flutter build apk --release --target-platform android-arm64 --split-per-abi --dart-define=ANIMA_CLIENT_PREVIEW=true --dart-define=API_BASE_URL=https://preview.invalid 2>&1 | tee /tmp/faunex-build.log; then
+              exit 0
+            fi
+            if ! grep -Eqi '429|Too Many Requests|502|503|504|timed out|Connection reset' /tmp/faunex-build.log; then exit 1; fi
+            if [[ "$attempt" == 3 ]]; then exit 1; fi
+            sleep $((attempt * 60))
+          done
+          exit 1
       - name: Verify release APK and record size
         run: |
           set -euo pipefail
@@ -104,12 +120,12 @@ jobs:
           grep -F "native-code: 'arm64-v8a'" /tmp/anima-apk-badging.txt
           grep -F "uses-permission: name='android.permission.INTERNET'" /tmp/anima-apk-badging.txt
           if grep -q 'application-debuggable' /tmp/anima-apk-badging.txt; then exit 1; fi
-          cp "$apk" Anima-client-preview-arm64.apk
+          cp "$apk" FAUNEX-client-preview-arm64.apk
           echo "APK bytes: $(stat -c %s "$apk")" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload APK for device testing
         uses: actions/upload-artifact@v4
         with:
           name: anima-client-preview-arm64-release
-          path: Anima-client-preview-arm64.apk
+          path: FAUNEX-client-preview-arm64.apk
           if-no-files-found: error
           retention-days: 30

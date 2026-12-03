@@ -1,0 +1,23 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explore the world of animals through reviewed videos and eligible animal listings.">
+<title>FAUNEX — Discover the animal world</title>
+<link rel="icon" href="{% static 'faunex/nexus-light.svg' %}" type="image/svg+xml">
+<link rel="stylesheet" href="{% static 'faunex/site.css' %}">
+<script defer src="{% static 'faunex/site.js' %}"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><a class="brand" href="/"><picture><source media="(prefers-color-scheme: dark)" srcset="{% static 'faunex/nexus-dark.svg' %}"><img src="{% static 'faunex/nexus-light.svg' %}" alt="" width="48" height="32"></picture><span>FAUNEX</span></a><nav aria-label="Main navigation"><a href="#discover">Discover</a><a href="#market">Marketplace</a></nav></header>
+<main id="content">
+<section class="intro"><div><p class="eyebrow">THE CONNECTED ANIMAL WORLD</p><h1>Discover life.<br>Find your community.</h1><p class="lede">Explore animal videos, meet creators and browse reviewed animal listings.</p><a class="primary" href="#discover">Explore videos</a></div><aside class="panel"><h2>Explore responsibly</h2><p>Animal welfare comes first. Public content is subject to review. This web preview supports browsing only; payment and private messaging are not available here.</p></aside></section>
+<section id="discover" class="section"><div class="sectionhead"><div><p class="eyebrow">COMMUNITY</p><h2>Discover animal videos</h2></div><form id="video-search"><label for="query">Search videos</label><div class="search"><input id="query" name="q" maxlength="100" placeholder="Animal, topic or creator"><button>Search</button></div></form></div><p id="video-status" role="status">Loading reviewed videos…</p><div id="video-grid" class="grid videos"></div><button id="video-more" class="more" hidden>Load more videos</button></section>
+<section id="market" class="section"><div class="sectionhead"><div><p class="eyebrow">MARKETPLACE</p><h2>Find an animal</h2></div></div><p id="market-status" role="status">Loading reviewed listings…</p><div id="market-grid" class="grid"></div><button id="market-more" class="more" hidden>Load more listings</button></section>
+</main>
+<footer>FAUNEX · Connecting the animal world. <span>Browsing only. Never send money outside a verified transaction process.</span></footer>
+<noscript>Enable JavaScript to browse current videos and listings.</noscript>
+</body></html>

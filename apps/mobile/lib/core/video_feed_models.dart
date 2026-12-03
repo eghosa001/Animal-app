@@ -11,6 +11,7 @@ class AnimalVideoPost {
     this.likesCount = 0,
     this.commentsCount = 0,
     this.isLiked = false,
+    this.isSaved = false,
     this.isDemo = false,
   });
 
@@ -24,9 +25,10 @@ class AnimalVideoPost {
   final int likesCount;
   final int commentsCount;
   final bool isLiked;
+  final bool isSaved;
   final bool isDemo;
 
-  AnimalVideoPost copyWith({int? likesCount, int? commentsCount, bool? isLiked}) {
+  AnimalVideoPost copyWith({int? likesCount, int? commentsCount, bool? isLiked, bool? isSaved}) {
     return AnimalVideoPost(
       id: id, creatorName: creatorName, creatorId: creatorId,
       caption: caption, playbackUrl: playbackUrl, posterUrl: posterUrl,
@@ -34,6 +36,7 @@ class AnimalVideoPost {
       likesCount: likesCount ?? this.likesCount,
       commentsCount: commentsCount ?? this.commentsCount,
       isLiked: isLiked ?? this.isLiked,
+      isSaved: isSaved ?? this.isSaved,
       isDemo: isDemo,
     );
   }
@@ -51,6 +54,7 @@ class AnimalVideoPost {
       likesCount: (json['likes_count'] as num?)?.toInt() ?? 0,
       commentsCount: (json['comments_count'] as num?)?.toInt() ?? 0,
       isLiked: json['is_liked'] == true,
+      isSaved: json['is_saved'] == true,
       isDemo: json['is_demo'] == true,
       caption: json['caption']?.toString() ?? '',
       playbackUrl: playback.toString(),

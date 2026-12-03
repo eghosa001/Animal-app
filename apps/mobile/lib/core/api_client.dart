@@ -928,6 +928,37 @@ class ApiClient {
     }
   }
 
+  Future<bool> setVideoSaved(String videoId, bool saved) async {
+    if (animaDemoMode) {
+      throw const ApiFailure('Saving is disabled in the sample preview');
+    }
+    if (!RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(videoId)) {
+      throw const ApiFailure('Invalid video reference');
+    }
+    final uri = _uri('/api/v1/feed/videos/$videoId/bookmark/');
+    Future<http.Response> send(String token) {
+      final headers = {'Authorization': 'Bearer $token'};
+      return (saved ? _client.put(uri, headers: headers) : _client.delete(uri, headers: headers)).timeout(const Duration(seconds: 15));
+    }
+    var access = await _storage.read(key: 'anima_access');
+    if (access == null) {
+      throw const ApiFailure('Sign in to save animal videos');
+    }
+    var response = await send(access);
+    if (response.statusCode == 401) {
+      access = await _refresh();
+      if (access == null) {
+        throw const ApiFailure('Session expired. Sign in again.');
+      }
+      response = await send(access);
+    }
+    final result = _decode(response);
+    if (result['is_saved'] is! bool) {
+      throw const ApiFailure('Unexpected bookmark response');
+    }
+    return result['is_saved'] as bool;
+  }
+
   /// Guest-readable, reviewed-only public creator profile.
   Future<CreatorPublicProfile> getCreatorProfile(String creatorId) async {
     if (!RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(creatorId)) {
@@ -939,7 +970,7 @@ class ApiClient {
       }
       return const CreatorPublicProfile(
         id: demoSellerId,
-        displayName: 'Anima Demo Breeder',
+        displayName: 'FAUNEX Demo Breeder',
         videosCount: 4,
         followersCount: 0,
         isFollowing: false,
@@ -1084,15 +1115,20 @@ class ApiClient {
     int page = 1,
     String? creatorId,
     bool followingOnly = false,
+    String search = '',
+    bool savedOnly = false,
   }) async {
+    final term = search.trim();
+    if (term.length > 100) { throw const ApiFailure('Search must be at most 100 characters'); }
     if (page < 1 || (creatorId != null &&
         !RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(creatorId))) {
       throw const ApiFailure('Invalid video page or creator reference');
     }
     if (animaDemoMode) {
       final samples = demoVideoData.where((video) =>
-          !followingOnly &&
-          (creatorId == null || video['creator_id'] == creatorId));
+          !followingOnly && !savedOnly &&
+          (creatorId == null || video['creator_id'] == creatorId) &&
+          (term.isEmpty || '${video['caption']} ${video['creator_name']}'.toLowerCase().contains(term.toLowerCase())));
       return AnimalVideoPage(
         posts: page == 1
             ? samples.map(AnimalVideoPost.fromJson).toList()
@@ -1104,6 +1140,8 @@ class ApiClient {
       'page=$page',
       if (creatorId != null) 'creator_id=$creatorId',
       if (followingOnly) 'following=1',
+      if (savedOnly) 'saved=1',
+      if (term.isNotEmpty) 'q=${Uri.encodeQueryComponent(term)}',
     ].join('&');
     final response = await _optionalAuthGet(
       '/api/v1/feed/videos/?$query',
