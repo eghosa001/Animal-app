@@ -939,7 +939,7 @@ class ApiClient {
       }
       return const CreatorPublicProfile(
         id: demoSellerId,
-        displayName: 'Anima Demo Breeder',
+        displayName: 'FAUNEX Demo Breeder',
         videosCount: 4,
         followersCount: 0,
         isFollowing: false,

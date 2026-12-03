@@ -1,4 +1,4 @@
-# Animal Platform
+# FAUNEX — Animal Platform
 
 > **New development demo (Nov 2026):** A separately gated, video-first Android sample preview is in progress. It uses four licensed animal stock clips, two fictional listings and two optional local-only password-protected buyer/seller logins. No paid infrastructure, health verification or live payments are implied. See [Demo environment](docs/40-demo-environment.md) for setup and security gates. Release binaries never enable sample mode.
 

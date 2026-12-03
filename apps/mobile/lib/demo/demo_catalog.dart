@@ -17,7 +17,7 @@ const List<Map<String, dynamic>> demoListingData = [
         'No funds are collected and no delivery will take place.',
     'species': {'name': 'Dogs'},
     'animal_name': 'River',
-    'seller_name': 'Anima Demo Breeder',
+    'seller_name': 'FAUNEX Demo Breeder',
     'seller_id': demoSellerId,
     'region': 'Example: Benin City',
     'currency': 'NGN',
@@ -34,7 +34,7 @@ const List<Map<String, dynamic>> demoListingData = [
         'This is not a real offer, confirmed breeder or adoption listing.',
     'species': {'name': 'Cats'},
     'animal_name': 'Milo',
-    'seller_name': 'Anima Demo Breeder',
+    'seller_name': 'FAUNEX Demo Breeder',
     'seller_id': demoSellerId,
     'region': 'Example: Lagos',
     'currency': 'NGN',
@@ -50,7 +50,7 @@ const List<Map<String, dynamic>> demoVideoData = [
   {
     'id': '33333333-3333-4333-8333-333333333301',
     'creator_id': demoSellerId,
-    'creator_name': 'Anima Demo Breeder',
+    'creator_name': 'FAUNEX Demo Breeder',
     'caption': 'A dog returns to its handler on a quiet forest path. 🐕',
     'playback_url': 'https://assets.mixkit.co/videos/1491/1491-720.mp4',
     'poster_url': 'https://assets.mixkit.co/videos/1491/1491-thumb-720-0.jpg',
@@ -66,7 +66,7 @@ const List<Map<String, dynamic>> demoVideoData = [
   {
     'id': '33333333-3333-4333-8333-333333333302',
     'creator_id': demoSellerId,
-    'creator_name': 'Anima Demo Breeder',
+    'creator_name': 'FAUNEX Demo Breeder',
     'caption': 'An owner spends a few playful moments with a cat. 🐈',
     'playback_url': 'https://assets.mixkit.co/videos/1779/1779-720.mp4',
     'poster_url': 'https://assets.mixkit.co/videos/1779/1779-thumb-720-0.jpg',
@@ -82,7 +82,7 @@ const List<Map<String, dynamic>> demoVideoData = [
   {
     'id': '33333333-3333-4333-8333-333333333303',
     'creator_id': demoSellerId,
-    'creator_name': 'Anima Demo Breeder',
+    'creator_name': 'FAUNEX Demo Breeder',
     'caption': 'Dogs out for a relaxed walk with their people.',
     'playback_url': 'https://assets.mixkit.co/videos/10354/10354-720.mp4',
     'poster_url': '',
@@ -98,7 +98,7 @@ const List<Map<String, dynamic>> demoVideoData = [
   {
     'id': '33333333-3333-4333-8333-333333333304',
     'creator_id': demoSellerId,
-    'creator_name': 'Anima Demo Breeder',
+    'creator_name': 'FAUNEX Demo Breeder',
     'caption': 'Quiet time at home with a curious cat.',
     'playback_url': 'https://assets.mixkit.co/videos/1544/1544-720.mp4',
     'poster_url': '',

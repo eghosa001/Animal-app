@@ -21,7 +21,7 @@ gradle.write_text(text)
 
 manifest = android / "app" / "src" / "main" / "AndroidManifest.xml"
 text = manifest.read_text()
-text, count = re.subn(r'android:label="[^"]+"', 'android:label="Anima Preview"', text, count=1)
+text, count = re.subn(r'android:label="[^"]+"', 'android:label="FAUNEX Preview"', text, count=1)
 if count != 1:
     raise SystemExit("Generated application label not found")
 if 'android.permission.INTERNET' not in text:

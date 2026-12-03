@@ -105,3 +105,53 @@ Future<ClientPalette?> showClientThemePicker(BuildContext context, ClientPalette
     ),
   );
 }
+
+ 
+/// Owner-selected brand colours; historical review palettes remain available for QA.
+ThemeData faunexTheme(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final primary = dark ? const Color(0xFFC29AF2) : const Color(0xFF713BA4);
+  final secondary = dark ? const Color(0xFFD7B59E) : const Color(0xFF79513C);
+  final surface = dark ? const Color(0xFF18131D) : const Color(0xFFF9F5F1);
+  final ink = dark ? const Color(0xFFF4E8DC) : const Color(0xFF35243E);
+  final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF713BA4), brightness: brightness).copyWith(
+    primary: primary,
+    onPrimary: dark ? const Color(0xFF241334) : Colors.white,
+    secondary: secondary,
+    onSecondary: dark ? const Color(0xFF332017) : Colors.white,
+    surface: surface,
+    onSurface: ink,
+    secondaryContainer: dark ? const Color(0xFF493653) : const Color(0xFFEDE2F7),
+    onSecondaryContainer: ink,
+  );
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: surface,
+    appBarTheme: AppBarTheme(backgroundColor: surface, foregroundColor: ink),
+    navigationBarTheme: NavigationBarThemeData(backgroundColor: surface, indicatorColor: scheme.secondaryContainer),
+  );
+}
+
+Future<ThemeMode?> showFaunexAppearance(BuildContext context, ThemeMode current) {
+  return showModalBottomSheet<ThemeMode>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Appearance', style: Theme.of(context).textTheme.titleLarge),
+          for (final mode in ThemeMode.values)
+            ListTile(
+              key: ValueKey('appearance-${mode.name}'),
+              leading: Icon(mode == ThemeMode.system ? Icons.settings_suggest_outlined : mode == ThemeMode.dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined),
+              title: Text(mode == ThemeMode.system ? 'Use device setting' : mode == ThemeMode.dark ? 'Dark mode' : 'Light mode'),
+              trailing: mode == current ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.pop(context, mode),
+            ),
+        ],
+      ),
+    ),
+  );
+}

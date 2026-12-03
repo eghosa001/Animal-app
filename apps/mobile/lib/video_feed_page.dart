@@ -219,7 +219,7 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Anima', style: TextStyle(
+                const Text('FAUNEX', style: TextStyle(
                   color: Colors.white, fontSize: 23, fontWeight: FontWeight.bold,
                   shadows: [Shadow(blurRadius: 5, color: Colors.black)],
                 )),

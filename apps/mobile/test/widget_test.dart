@@ -19,7 +19,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: AppShell(api: api)));
     await tester.pumpAndSettle();
 
-    expect(find.text('Anima'), findsOneWidget);
+    expect(find.text('FAUNEX'), findsOneWidget);
     expect(find.text('For You'), findsOneWidget);
     expect(find.text('No approved animal videos yet'), findsOneWidget);
     expect(find.text('Browse animal listings'), findsOneWidget);

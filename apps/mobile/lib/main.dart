@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'core/api_client.dart';
 import 'core/client_themes.dart';
@@ -32,21 +33,52 @@ class AnimaApp extends StatefulWidget {
 }
 
 class _AnimaAppState extends State<AnimaApp> {
-  ClientPalette _palette = ClientPalette.forest;
+  ClientPalette? _palette;
+  ThemeMode _mode = ThemeMode.system;
+  int _appearanceGeneration = 0;
+  static const _storage = FlutterSecureStorage();
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreAppearance();
+  }
+
+  Future<void> _restoreAppearance() async {
+    final generation = _appearanceGeneration;
+    try {
+      final saved = await _storage.read(key: 'faunex_appearance');
+      if (!mounted || generation != _appearanceGeneration) return;
+      setState(() => _mode = ThemeMode.values.firstWhere((mode) => mode.name == saved, orElse: () => ThemeMode.system));
+    } catch (_) {
+      // Unsupported storage must not prevent startup.
+    }
+  }
+
+  Future<void> _changeAppearance(ThemeMode mode) async {
+    _appearanceGeneration++;
+    setState(() { _mode = mode; _palette = null; });
+    try {
+      await _storage.write(key: 'faunex_appearance', value: mode.name);
+    } catch (_) {
+      // Appearance remains usable for this session.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final preview = widget.enableThemePreview;
-    const seed = Color(0xFF18754A);
     return MaterialApp(
-      title: 'Anima',
+      title: 'FAUNEX',
       debugShowCheckedModeBanner: false,
-      theme: preview ? _palette.theme : ThemeData(useMaterial3: true, colorSchemeSeed: seed),
-      darkTheme: ThemeData(useMaterial3: true, colorSchemeSeed: seed, brightness: Brightness.dark),
-      themeMode: preview ? ThemeMode.light : ThemeMode.system,
+      theme: preview && _palette != null ? _palette!.theme : faunexTheme(Brightness.light),
+      darkTheme: faunexTheme(Brightness.dark),
+      themeMode: preview && _palette != null ? ThemeMode.light : _mode,
       home: AppShell(
         api: widget.api,
-        previewPalette: preview ? _palette : null,
+        previewPalette: preview ? (_palette ?? ClientPalette.purple) : null,
+        appearance: _mode,
+        onAppearanceChanged: _changeAppearance,
         onPaletteChanged: preview ? (palette) => setState(() => _palette = palette) : null,
       ),
     );
@@ -54,10 +86,12 @@ class _AnimaAppState extends State<AnimaApp> {
 }
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, this.api, this.previewPalette, this.onPaletteChanged});
+  const AppShell({super.key, this.api, this.previewPalette, this.onPaletteChanged, this.appearance = ThemeMode.system, this.onAppearanceChanged});
   final ApiClient? api;
   final ClientPalette? previewPalette;
   final ValueChanged<ClientPalette>? onPaletteChanged;
+  final ThemeMode appearance;
+  final ValueChanged<ThemeMode>? onAppearanceChanged;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -101,6 +135,11 @@ class _AppShellState extends State<AppShell> {
     if (mounted && selected != null) widget.onPaletteChanged?.call(selected);
   }
 
+  Future<void> _openAppearance() async {
+    final selected = await showFaunexAppearance(context, widget.appearance);
+    if (mounted && selected != null) widget.onAppearanceChanged?.call(selected);
+  }
+
   @override
   Widget build(BuildContext context) {
     final preview = widget.previewPalette != null;
@@ -113,7 +152,7 @@ class _AppShellState extends State<AppShell> {
           openMarket: () => setState(() => _selected = 1),
           openListing: _openListing,
           openCreator: _openCreator,
-          openThemes: preview ? _openThemes : null,
+          openThemes: preview ? _openThemes : _openAppearance,
         );
       case 1:
         body = MarketplacePage(api: _api);
@@ -146,8 +185,10 @@ class _AppShellState extends State<AppShell> {
       child: Scaffold(
       backgroundColor: _selected == 0 ? Colors.black : null,
       appBar: _selected == 0 ? null : AppBar(
-        title: const Text('Anima'),
+        title: const Text('FAUNEX'),
         actions: [
+          if (widget.onAppearanceChanged != null)
+            IconButton(key: const Key('open-appearance'), tooltip: 'Appearance', icon: const Icon(Icons.brightness_6_outlined), onPressed: _openAppearance),
           if (preview)
             IconButton(
               key: const Key('open-theme-picker'),
@@ -160,7 +201,7 @@ class _AppShellState extends State<AppShell> {
       body: _selected == 0 ? body : SafeArea(child: body),
       bottomNavigationBar: Theme(
         data: _selected == 0 && !preview
-            ? ThemeData.dark(useMaterial3: true)
+            ? faunexTheme(Brightness.dark)
             : Theme.of(context),
         child: NavigationBar(
         selectedIndex: _selected,
@@ -189,6 +230,8 @@ class MarketplacePage extends StatefulWidget {
 
 class _MarketplacePageState extends State<MarketplacePage> {
   late Future<List<AnimalListing>> _result;
+  String _query = '';
+  String? _species;
 
   @override
   void initState() {
@@ -223,8 +266,9 @@ class _MarketplacePageState extends State<MarketplacePage> {
             ),
           );
         }
-        final listings = snapshot.data ?? [];
-        if (listings.isEmpty) {
+        final allListings = snapshot.data ?? [];
+        final listings = allListings.where((item) => (_species == null || item.speciesName == _species) && '${item.title} ${item.speciesName} ${item.region} ${item.sellerName}'.toLowerCase().contains(_query.trim().toLowerCase())).toList();
+        if (allListings.isEmpty) {
           return const Center(
             child: Padding(
               padding: EdgeInsets.all(24),
@@ -235,7 +279,10 @@ class _MarketplacePageState extends State<MarketplacePage> {
             ),
           );
         }
-        return RefreshIndicator(
+        return Column(children: [
+          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 4), child: TextField(key: const Key('market-search'), onChanged: (value) => setState(() => _query = value), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Search animals, breeders or locations', border: OutlineInputBorder()))),
+          SizedBox(height: 52, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [for (final species in <String?>[null, ...allListings.map((item) => item.speciesName).toSet()]) Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(species ?? 'All animals'), selected: _species == species, onSelected: (_) => setState(() => _species = species)))])),
+          if (listings.isEmpty) const Expanded(child: Center(child: Text('No animals match your search.'))) else Expanded(child: RefreshIndicator(
           onRefresh: () async {
             final next = widget.api.getListings();
             setState(() => _result = next);
@@ -276,7 +323,8 @@ class _MarketplacePageState extends State<MarketplacePage> {
               );
             },
           ),
-        );
+        )),
+        ]);
       },
     );
   }

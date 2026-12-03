@@ -104,12 +104,12 @@ jobs:
           grep -F "native-code: 'arm64-v8a'" /tmp/anima-apk-badging.txt
           grep -F "uses-permission: name='android.permission.INTERNET'" /tmp/anima-apk-badging.txt
           if grep -q 'application-debuggable' /tmp/anima-apk-badging.txt; then exit 1; fi
-          cp "$apk" Anima-client-preview-arm64.apk
+          cp "$apk" FAUNEX-client-preview-arm64.apk
           echo "APK bytes: $(stat -c %s "$apk")" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload APK for device testing
         uses: actions/upload-artifact@v4
         with:
           name: anima-client-preview-arm64-release
-          path: Anima-client-preview-arm64.apk
+          path: FAUNEX-client-preview-arm64.apk
           if-no-files-found: error
           retention-days: 30
