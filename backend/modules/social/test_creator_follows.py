@@ -193,3 +193,21 @@ class CreatorFollowTests(APITestCase):
         self.creator.is_active = False
         self.creator.save(update_fields=("is_active",))
         self.assertEqual(self.client.get(self.base).status_code, 404)
+
+    def test_search_only_returns_visible_matching_videos(self):
+        self.clip.caption = "Cane Corso enrichment"
+        self.clip.save(update_fields=("caption",))
+        path = "/api/v1/feed/videos/"
+        self.client.force_authenticate(self.viewer)
+        result = self.client.get(path, {"q": "cane corso"})
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual([row["id"] for row in result.data["results"]], [str(self.clip.pk)])
+        result = self.client.get(path, {"q": "Another creator"})
+        self.assertEqual([row["id"] for row in result.data["results"]], [str(self.other_clip.pk)])
+        self.assertEqual(self.client.get(path, {"q": "x" * 101}).status_code, 400)
+        UserBlock.objects.create(blocker=self.viewer, blocked=self.creator)
+        self.assertEqual(self.client.get(path, {"q": "cane corso"}).data["results"], [])
+        self.client.force_authenticate(None)
+        self.clip.state = VideoPost.State.REMOVED
+        self.clip.save(update_fields=("state",))
+        self.assertEqual(self.client.get(path, {"q": "cane corso"}).data["results"], [])

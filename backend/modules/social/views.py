@@ -33,6 +33,9 @@ class PublicVideoFeedView(ListAPIView):
                 creator_id = UUID(creator_id)
             except (ValueError, TypeError, AttributeError):
                 raise ValidationError({"creator_id": "Invalid creator reference"}) from None
+        search = self.request.query_params.get("q", "").strip()
+        if len(search) > 100:
+            raise ValidationError({"q": "Use at most 100 characters"})
         # Without a trusted delivery domain, never advertise unplayable clips.
         if not settings.VIDEO_DELIVERY_HOST:
             return VideoPost.objects.none()
@@ -60,6 +63,8 @@ class PublicVideoFeedView(ListAPIView):
                 ), distinct=True,
             )
         )
+        if search:
+            queryset = queryset.filter(Q(caption__icontains=search) | Q(creator__display_name__icontains=search))
         if creator_id:
             queryset = queryset.filter(creator_id=creator_id)
         if following == "1":

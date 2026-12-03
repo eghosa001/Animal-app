@@ -1084,7 +1084,10 @@ class ApiClient {
     int page = 1,
     String? creatorId,
     bool followingOnly = false,
+    String search = '',
   }) async {
+    final term = search.trim();
+    if (term.length > 100) { throw const ApiFailure('Search must be at most 100 characters'); }
     if (page < 1 || (creatorId != null &&
         !RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(creatorId))) {
       throw const ApiFailure('Invalid video page or creator reference');
@@ -1092,7 +1095,8 @@ class ApiClient {
     if (animaDemoMode) {
       final samples = demoVideoData.where((video) =>
           !followingOnly &&
-          (creatorId == null || video['creator_id'] == creatorId));
+          (creatorId == null || video['creator_id'] == creatorId) &&
+          (term.isEmpty || '${video['caption']} ${video['creator_name']}'.toLowerCase().contains(term.toLowerCase())));
       return AnimalVideoPage(
         posts: page == 1
             ? samples.map(AnimalVideoPost.fromJson).toList()
@@ -1104,6 +1108,7 @@ class ApiClient {
       'page=$page',
       if (creatorId != null) 'creator_id=$creatorId',
       if (followingOnly) 'following=1',
+      if (term.isNotEmpty) 'q=${Uri.encodeQueryComponent(term)}',
     ].join('&');
     final response = await _optionalAuthGet(
       '/api/v1/feed/videos/?$query',

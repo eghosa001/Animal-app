@@ -42,6 +42,8 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
   int _active = 0;
   String? _error;
   bool _followingOnly = false;
+  String _search = '';
+  bool _overlayOpen = false;
   int _loadGeneration = 0;
 
   @override
@@ -58,6 +60,9 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
         _loading = true;
         _error = null;
         _active = 0;
+        _posts.clear();
+        _page = 1;
+        _hasMore = true;
       });
     } else {
       setState(() => _loadingMore = true);
@@ -69,6 +74,7 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
         page: requestedPage,
         creatorId: widget.creatorId,
         followingOnly: _followingOnly,
+        search: _search,
       );
       if (!mounted || requestGeneration != _loadGeneration) return;
       setState(() {
@@ -123,6 +129,35 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
     unawaited(_loadPage(reset: true));
   }
 
+  Future<void> _openSearch() async {
+    var draft = _search;
+    setState(() => _overlayOpen = true);
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Discover animal videos'),
+        content: TextFormField(
+          initialValue: _search,
+          autofocus: true,
+          maxLength: 100,
+          textInputAction: TextInputAction.search,
+          decoration: const InputDecoration(labelText: 'Animal, topic or creator'),
+          onChanged: (value) => draft = value,
+          onFieldSubmitted: (value) => Navigator.pop(context, value.trim()),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, ''), child: const Text('Clear')),
+          FilledButton(onPressed: () => Navigator.pop(context, draft.trim()), child: const Text('Search')),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _overlayOpen = false);
+    if (selected == null || selected == _search) return;
+    setState(() => _search = selected);
+    await _loadPage(reset: true);
+  }
+
   @override
   Widget build(BuildContext context) {
     Widget child;
@@ -138,7 +173,7 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
               const Icon(Icons.pets_rounded, size: 58, color: Colors.white),
               const SizedBox(height: 16),
               Text(
-                _error ?? (_followingOnly
+                _error ?? (_search.isNotEmpty ? 'No matching animal videos' : _followingOnly
                   ? 'No videos from followed creators yet'
                   : 'No approved animal videos yet'),
                 textAlign: TextAlign.center,
@@ -185,7 +220,7 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
             key: ValueKey(post.id),
             post: post,
             api: widget.api,
-            active: index == _active,
+            active: index == _active && !_overlayOpen,
             onBlocked: () {
               setState(() => _posts.clear());
               unawaited(_loadPage(reset: true));
@@ -216,51 +251,67 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
             top: MediaQuery.paddingOf(context).top + 12,
             left: 16,
             right: 16,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('FAUNEX', style: TextStyle(
-                  color: Colors.white, fontSize: 23, fontWeight: FontWeight.bold,
-                  shadows: [Shadow(blurRadius: 5, color: Colors.black)],
-                )),
+                Row(children: [
+                  const Expanded(child: Text('FAUNEX', style: TextStyle(
+                    color: Colors.white, fontSize: 23, fontWeight: FontWeight.bold,
+                    shadows: [Shadow(blurRadius: 5, color: Colors.black)],
+                  ))),
+                  if (widget.creatorId == null)
+                    IconButton(
+                      key: const Key('video-search'),
+                      tooltip: 'Search animal videos',
+                      color: Colors.white,
+                      onPressed: _openSearch,
+                      icon: const Icon(Icons.search),
+                    ),
+                  if (widget.openThemes != null)
+                    IconButton.filledTonal(
+                      key: const Key('open-theme-picker'),
+                      tooltip: 'Switch theme',
+                      onPressed: widget.openThemes,
+                      icon: const Icon(Icons.palette_outlined),
+                    ),
+                ]),
                 if (!animaDemoMode && widget.creatorId == null)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextButton(
-                        key: const Key('for-you-feed'),
-                        onPressed: () => _selectFeed(false),
-                        child: Text('For You', style: TextStyle(
-                          color: _followingOnly ? Colors.white70 : Colors.white,
-                          fontWeight: _followingOnly ? FontWeight.normal : FontWeight.bold,
-                        )),
-                      ),
-                      TextButton(
-                        key: const Key('following-feed'),
-                        onPressed: () => _selectFeed(true),
-                        child: Text('Following', style: TextStyle(
-                          color: _followingOnly ? Colors.white : Colors.white70,
-                          fontWeight: _followingOnly ? FontWeight.bold : FontWeight.normal,
-                        )),
-                      ),
-                    ],
-                  )
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    TextButton(
+                      key: const Key('for-you-feed'),
+                      onPressed: () => _selectFeed(false),
+                      child: Text('For You', style: TextStyle(
+                        color: _followingOnly ? Colors.white70 : Colors.white,
+                        fontWeight: _followingOnly ? FontWeight.normal : FontWeight.bold,
+                      )),
+                    ),
+                    TextButton(
+                      key: const Key('following-feed'),
+                      onPressed: () => _selectFeed(true),
+                      child: Text('Following', style: TextStyle(
+                        color: _followingOnly ? Colors.white : Colors.white70,
+                        fontWeight: _followingOnly ? FontWeight.bold : FontWeight.normal,
+                      )),
+                    ),
+                  ])
                 else
                   Text(animaDemoMode ? 'Demo preview' : 'Creator videos',
                     style: const TextStyle(color: Colors.white, fontSize: 16)),
-                if (widget.openThemes != null)
-                  IconButton.filledTonal(
-                    key: const Key('open-theme-picker'),
-                    tooltip: 'Switch theme',
-                    onPressed: widget.openThemes,
-                    icon: const Icon(Icons.palette_outlined),
+                if (_search.isNotEmpty)
+                  ActionChip(
+                    avatar: const Icon(Icons.close, size: 16),
+                    label: Text(_search, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    onPressed: () {
+                      setState(() => _search = '');
+                      unawaited(_loadPage(reset: true));
+                    },
                   ),
               ],
             ),
           ),
           if (_posts.isNotEmpty && _error != null)
             Positioned(
-              top: MediaQuery.paddingOf(context).top + 55,
+              top: MediaQuery.paddingOf(context).top + (_search.isEmpty ? 115 : 165),
               left: 16, right: 16,
               child: Material(
                 color: Colors.black87,

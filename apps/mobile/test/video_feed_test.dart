@@ -76,6 +76,19 @@ void main() {
     api.dispose();
   });
 
+  test('video discovery safely encodes search terms', () async {
+    final api = ApiClient(
+      baseUrl: 'https://api.example.invalid',
+      client: MockClient((request) async {
+        expect(request.url.queryParameters['q'], 'dogs & cats');
+        return http.Response(jsonEncode({'results': [clip], 'next': null}), 200);
+      }),
+    );
+    expect((await api.getVideoFeed(search: ' dogs & cats ')).posts.length, 1);
+    await expectLater(api.getVideoFeed(search: List.filled(101, 'x').join()), throwsA(isA<ApiFailure>()));
+    api.dispose();
+  });
+
   test('the video endpoint rejects broken response contracts', () async {
     final api = ApiClient(
       baseUrl: 'https://api.example.invalid',
