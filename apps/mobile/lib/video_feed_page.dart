@@ -19,6 +19,7 @@ class VideoFeedPage extends StatefulWidget {
     this.creatorId,
     this.initialVideoId,
     this.openThemes,
+    this.openActivity,
     super.key,
   });
   final ApiClient api;
@@ -28,6 +29,7 @@ class VideoFeedPage extends StatefulWidget {
   final String? creatorId;
   final String? initialVideoId;
   final VoidCallback? openThemes;
+  final Future<void> Function()? openActivity;
 
   @override
   State<VideoFeedPage> createState() => _VideoFeedPageState();
@@ -131,6 +133,17 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
       _page = 1;
     });
     unawaited(_loadPage(reset: true));
+  }
+
+  Future<void> _openActivity() async {
+    setState(() => _overlayOpen = true);
+    try {
+      await widget.openActivity?.call();
+    } finally {
+      if (mounted) {
+        setState(() => _overlayOpen = false);
+      }
+    }
   }
 
   Future<void> _openSearch() async {
@@ -279,6 +292,8 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
                       onPressed: _openSearch,
                       icon: const Icon(Icons.search),
                     ),
+                  if (widget.openActivity != null)
+                    IconButton(tooltip: 'Activity', color: Colors.white, onPressed: _openActivity, icon: const Icon(Icons.notifications_none)),
                   if (widget.openThemes != null)
                     IconButton.filledTonal(
                       key: const Key('open-theme-picker'),

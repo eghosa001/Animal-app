@@ -10,6 +10,7 @@ import 'demo/demo_account_page.dart';
 import 'blocked_accounts_page.dart';
 import 'order_intents_page.dart';
 import 'chat_inbox_page.dart';
+import 'activity_page.dart';
 import 'create_hub_page.dart';
 import 'password_recovery_page.dart';
 import 'listing_detail_page.dart';
@@ -129,6 +130,10 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  Future<void> _openActivity() async {
+    await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => ActivityPage(api: _api)));
+  }
+
   Future<void> _openThemes() async {
     final current = widget.previewPalette;
     if (current == null) return;
@@ -154,6 +159,7 @@ class _AppShellState extends State<AppShell> {
           openListing: _openListing,
           openCreator: _openCreator,
           openThemes: preview ? _openThemes : _openAppearance,
+          openActivity: _openActivity,
         );
       case 1:
         body = MarketplacePage(api: _api);
@@ -188,6 +194,7 @@ class _AppShellState extends State<AppShell> {
       appBar: _selected == 0 ? null : AppBar(
         title: Row(children: [FaunexMark(dark: isDark), const SizedBox(width: 9), const Text('FAUNEX')]),
         actions: [
+          IconButton(tooltip: 'Activity', onPressed: _openActivity, icon: const Icon(Icons.notifications_none)),
           if (widget.onAppearanceChanged != null)
             IconButton(key: const Key('open-appearance'), tooltip: 'Appearance', icon: const Icon(Icons.brightness_6_outlined), onPressed: _openAppearance),
           if (preview)
