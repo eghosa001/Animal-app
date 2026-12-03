@@ -198,3 +198,14 @@ class CreatorFollow(models.Model):
                 fields=("creator", "-created_at"), name="anima_creator_follow_idx",
             ),
         ]
+
+
+class VideoBookmark(models.Model):
+    """Private saved clip; visibility is always rechecked when it is viewed."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="video_bookmarks")
+    video = models.ForeignKey(VideoPost, on_delete=models.CASCADE, related_name="bookmarks")
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("user", "video"), name="faunex_unique_video_bookmark")]

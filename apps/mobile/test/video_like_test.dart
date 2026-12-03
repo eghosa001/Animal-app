@@ -24,7 +24,7 @@ class FakeVideoReactionApi extends ApiClient {
 
   @override
   Future<AnimalVideoPage> getVideoFeed({
-    int page = 1, String? creatorId, bool followingOnly = false, String search = '',
+    int page = 1, String? creatorId, bool followingOnly = false, String search = '', bool savedOnly = false,
   }) async {
     return const AnimalVideoPage(posts: [clip], hasMore: false);
   }

@@ -43,6 +43,7 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
   int _active = 0;
   String? _error;
   bool _followingOnly = false;
+  bool _savedOnly = false;
   String _search = '';
   bool _overlayOpen = false;
   int _loadGeneration = 0;
@@ -76,6 +77,7 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
         creatorId: widget.creatorId,
         followingOnly: _followingOnly,
         search: _search,
+        savedOnly: _savedOnly,
       );
       if (!mounted || requestGeneration != _loadGeneration) return;
       setState(() {
@@ -120,9 +122,10 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
   }
 
   void _selectFeed(bool following) {
-    if (following == _followingOnly || widget.creatorId != null) return;
+    if ((following == _followingOnly && !_savedOnly) || widget.creatorId != null) return;
     setState(() {
       _followingOnly = following;
+      _savedOnly = false;
       _posts.clear();
       _hasMore = true;
       _page = 1;
@@ -174,7 +177,7 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
               const Icon(Icons.pets_rounded, size: 58, color: Colors.white),
               const SizedBox(height: 16),
               Text(
-                _error ?? (_search.isNotEmpty ? 'No matching animal videos' : _followingOnly
+                _error ?? (_search.isNotEmpty ? 'No matching animal videos' : _savedOnly ? 'No saved videos yet' : _followingOnly
                   ? 'No videos from followed creators yet'
                   : 'No approved animal videos yet'),
                 textAlign: TextAlign.center,
@@ -225,6 +228,12 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
             onBlocked: () {
               setState(() => _posts.clear());
               unawaited(_loadPage(reset: true));
+            },
+            onSavedChanged: (saved) {
+              final i = _posts.indexWhere((item) => item.id == post.id);
+              if (i >= 0 && mounted) {
+                setState(() => _posts[i] = _posts[i].copyWith(isSaved: saved));
+              }
             },
             onReactionChanged: (count, liked) {
               final i = _posts.indexWhere((item) => item.id == post.id);
@@ -284,8 +293,8 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
                       key: const Key('for-you-feed'),
                       onPressed: () => _selectFeed(false),
                       child: Text('For You', style: TextStyle(
-                        color: _followingOnly ? Colors.white70 : Colors.white,
-                        fontWeight: _followingOnly ? FontWeight.normal : FontWeight.bold,
+                        color: _followingOnly || _savedOnly ? Colors.white70 : Colors.white,
+                        fontWeight: _followingOnly || _savedOnly ? FontWeight.normal : FontWeight.bold,
                       )),
                     ),
                     TextButton(
@@ -295,6 +304,15 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
                         color: _followingOnly ? Colors.white : Colors.white70,
                         fontWeight: _followingOnly ? FontWeight.bold : FontWeight.normal,
                       )),
+                    ),
+                    TextButton(
+                      key: const Key('saved-feed'),
+                      onPressed: () {
+                        if (_savedOnly) return;
+                        setState(() { _savedOnly = true; _followingOnly = false; });
+                        unawaited(_loadPage(reset: true));
+                      },
+                      child: Text('Saved', style: TextStyle(color: _savedOnly ? Colors.white : Colors.white70, fontWeight: _savedOnly ? FontWeight.bold : FontWeight.normal)),
                     ),
                   ])
                 else
@@ -339,6 +357,7 @@ class _AnimalVideoTile extends StatefulWidget {
     required this.api,
     required this.onBlocked,
     required this.onReactionChanged,
+    required this.onSavedChanged,
     required this.active,
     required this.openListing,
     required this.openCreator,
@@ -348,6 +367,7 @@ class _AnimalVideoTile extends StatefulWidget {
   final ApiClient api;
   final VoidCallback onBlocked;
   final void Function(int count, bool liked) onReactionChanged;
+  final ValueChanged<bool> onSavedChanged;
   final bool active;
   final Future<void> Function(String) openListing;
   final Future<void> Function(String) openCreator;
@@ -365,6 +385,7 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
   bool _ready = false;
   bool _failed = false;
   bool _liking = false;
+  bool _saving = false;
   late int _likesCount;
   late bool _liked;
 
@@ -503,6 +524,25 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
       }
     } finally {
       if (mounted) { setState(() { _liking = false; }); }
+    }
+  }
+
+  Future<void> _toggleSaved() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      final saved = await widget.api.setVideoSaved(widget.post.id, !widget.post.isSaved);
+      if (mounted) {
+        widget.onSavedChanged(saved);
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error is ApiFailure ? error.message : 'Could not update saved video.')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _saving = false);
+      }
     }
   }
 
@@ -662,6 +702,12 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
                   ),
                 ),
                 const SizedBox(height: 12),
+                if (!widget.post.isDemo) IconButton(
+                  tooltip: widget.post.isSaved ? 'Remove saved video' : 'Save video',
+                  onPressed: _saving ? null : () => unawaited(_toggleSaved()),
+                  color: Colors.white,
+                  icon: Icon(widget.post.isSaved ? Icons.bookmark : Icons.bookmark_border),
+                ),
                 if (!widget.post.isDemo) IconButton(
                   tooltip: 'Report video',
                   onPressed: () => unawaited(_reportClip()),

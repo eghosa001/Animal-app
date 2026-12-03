@@ -11,7 +11,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 
-from .models import CreatorFollow, VideoLike, VideoPost
+from .models import CreatorFollow, VideoBookmark, VideoLike, VideoPost
 from .serializers import VideoPostSerializer
 
 
@@ -20,6 +20,12 @@ class PublicVideoFeedView(ListAPIView):
     serializer_class = VideoPostSerializer
 
     def get_queryset(self):
+        saved = self.request.query_params.get("saved")
+        if saved is not None:
+            if saved != "1":
+                raise ValidationError({"saved": "Use 1 to see saved videos"})
+            if not self.request.user.is_authenticated:
+                raise NotAuthenticated("Sign in to see saved videos")
         following = self.request.query_params.get("following")
         if following is not None:
             if following != "1":
@@ -73,8 +79,11 @@ class PublicVideoFeedView(ListAPIView):
                     follower=self.request.user,
                 ).values("creator_id")
             )
+        if saved == "1":
+            queryset = queryset.filter(pk__in=VideoBookmark.objects.filter(user=self.request.user).values("video_id"))
         if self.request.user.is_authenticated:
             queryset = queryset.annotate(
+                viewer_has_saved=Exists(VideoBookmark.objects.filter(video=OuterRef("pk"), user=self.request.user)),
                 viewer_has_liked=Exists(VideoLike.objects.filter(
                     video=OuterRef("pk"), user=self.request.user,
                 ))
@@ -134,3 +143,17 @@ class VideoLikeView(APIView):
         video = self._video(request, video_id)
         VideoLike.objects.filter(user=request.user, video=video).delete()
         return self._response(video, False)
+
+
+class VideoBookmarkView(VideoLikeView):
+    """Idempotent private bookmarking with the same visibility checks as reactions."""
+
+    def put(self, request, video_id):
+        video = self._video(request, video_id)
+        VideoBookmark.objects.get_or_create(user=request.user, video=video)
+        return Response({"video_id": str(video.pk), "is_saved": True})
+
+    def delete(self, request, video_id):
+        # Unsave must remain possible even after a clip is removed or blocked.
+        VideoBookmark.objects.filter(user=request.user, video_id=video_id).delete()
+        return Response({"video_id": str(video_id), "is_saved": False})
