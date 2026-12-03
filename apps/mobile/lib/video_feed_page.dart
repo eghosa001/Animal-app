@@ -57,7 +57,9 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
   }
 
   Future<void> _loadPage({required bool reset}) async {
-    if (!reset && (_loadingMore || !_hasMore)) return;
+    if (!reset && (_loadingMore || !_hasMore)) {
+      return;
+    }
     if (reset) {
       _loadGeneration++;
       setState(() {
@@ -81,7 +83,9 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
         search: _search,
         savedOnly: _savedOnly,
       );
-      if (!mounted || requestGeneration != _loadGeneration) return;
+      if (!mounted || requestGeneration != _loadGeneration) {
+        return;
+      }
       setState(() {
         if (reset) _posts.clear();
         _posts.addAll(result.posts);
@@ -102,10 +106,14 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
         _error = null;
       });
     } on ApiFailure catch (error) {
-      if (!mounted || requestGeneration != _loadGeneration) return;
+      if (!mounted || requestGeneration != _loadGeneration) {
+        return;
+      }
       setState(() => _error = error.message);
     } catch (_) {
-      if (!mounted || requestGeneration != _loadGeneration) return;
+      if (!mounted || requestGeneration != _loadGeneration) {
+        return;
+      }
       setState(() => _error = 'Could not load animal videos. Check your connection.');
     } finally {
       if (mounted && requestGeneration == _loadGeneration) {
@@ -124,7 +132,9 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
   }
 
   void _selectFeed(bool following) {
-    if ((following == _followingOnly && !_savedOnly) || widget.creatorId != null) return;
+    if ((following == _followingOnly && !_savedOnly) || widget.creatorId != null) {
+      return;
+    }
     setState(() {
       _followingOnly = following;
       _savedOnly = false;
@@ -168,9 +178,13 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
         ],
       ),
     );
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     setState(() => _overlayOpen = false);
-    if (selected == null || selected == _search) return;
+    if (selected == null || selected == _search) {
+      return;
+    }
     setState(() => _search = selected);
     await _loadPage(reset: true);
   }
@@ -222,7 +236,9 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
         scrollDirection: Axis.vertical,
         itemCount: _posts.length + (_loadingMore ? 1 : 0),
         onPageChanged: (index) {
-          if (index >= _posts.length) return;
+          if (index >= _posts.length) {
+            return;
+          }
           setState(() => _active = index);
           if (index >= _posts.length - 3 && _hasMore) {
             unawaited(_loadPage(reset: false));
@@ -323,7 +339,9 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
                     TextButton(
                       key: const Key('saved-feed'),
                       onPressed: () {
-                        if (_savedOnly) return;
+                        if (_savedOnly) {
+                          return;
+                        }
                         setState(() { _savedOnly = true; _followingOnly = false; });
                         unawaited(_loadPage(reset: true));
                       },
@@ -414,14 +432,18 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
   }
 
   Future<void> _start() async {
-    if (_controller != null || !widget.active) return;
+    if (_controller != null || !widget.active) {
+      return;
+    }
     final controller = VideoPlayerController.networkUrl(
       Uri.parse(widget.post.playbackUrl),
     );
     _controller = controller;
     try {
       await controller.initialize();
-      if (!mounted || _controller != controller || !widget.active) return;
+      if (!mounted || _controller != controller || !widget.active) {
+        return;
+      }
       await controller.setLooping(true);
       await controller.setVolume(_muted ? 0 : 1);
       if (_foreground && !_userPaused && widget.active && mounted && _controller == controller) {
@@ -458,7 +480,9 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
     final controller = _controller;
-    if (controller == null || !_ready) return;
+    if (controller == null || !_ready) {
+      return;
+    }
     if (_foreground && widget.active && !_userPaused) {
       unawaited(controller.play());
     } else {
@@ -468,7 +492,9 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
 
   void _togglePlayback() {
     final controller = _controller;
-    if (controller == null || !_ready) return;
+    if (controller == null || !_ready) {
+      return;
+    }
     if (controller.value.isPlaying) {
       _userPaused = true;
       unawaited(controller.pause());
@@ -543,7 +569,9 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
   }
 
   Future<void> _toggleSaved() async {
-    if (_saving) return;
+    if (_saving) {
+      return;
+    }
     setState(() => _saving = true);
     try {
       final saved = await widget.api.setVideoSaved(widget.post.id, !widget.post.isSaved);
@@ -566,7 +594,9 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
     if (controller != null && _ready) {
       await controller.pause();
     }
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     try {
       await showModalBottomSheet<void>(
         context: context,
@@ -589,7 +619,9 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
     if (controller != null && _ready) {
       await controller.pause();
     }
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     await openSafetyReport(
       context: context,
       api: widget.api,
