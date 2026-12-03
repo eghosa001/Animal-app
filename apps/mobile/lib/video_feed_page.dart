@@ -334,7 +334,9 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
       if (!mounted || _controller != controller || !widget.active) return;
       await controller.setLooping(true);
       await controller.setVolume(_muted ? 0 : 1);
-      if (_foreground && !_userPaused && widget.active && mounted && _controller == controller) await controller.play();
+      if (_foreground && !_userPaused && widget.active && mounted && _controller == controller) {
+        await controller.play();
+      }
       if (mounted && _controller == controller) setState(() => _ready = true);
     } catch (_) {
       if (mounted && _controller == controller) setState(() => _failed = true);
