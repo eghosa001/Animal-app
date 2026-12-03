@@ -59,6 +59,10 @@ jobs:
           cd apps/mobile
           flutter create --platforms=android,ios --project-name anima_app --org com.anima .
           python3 ../../scripts/configure_ios_photo_permissions.py ios/Runner/Info.plist
+      - name: Generate FAUNEX launcher icons
+        run: |
+          python3 -m pip install 'CairoSVG==2.8.2'
+          python3 scripts/generate_faunex_icons.py apps/mobile
       - name: Isolate client-preview package and allow HTTPS media
         run: python3 scripts/configure_android_client_preview.py apps/mobile/android
       - name: Install Android NDK with retry (network-safe)

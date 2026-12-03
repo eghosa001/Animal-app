@@ -15,6 +15,7 @@ def main() -> None:
     path = Path(sys.argv[1])
     with path.open("rb") as stream:
         content = plistlib.load(stream)
+    content["CFBundleDisplayName"] = "FAUNEX"
     content["NSPhotoLibraryUsageDescription"] = (
         "Choose photos of your animals or private verification documents to upload."
     )

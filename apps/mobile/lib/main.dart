@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'core/api_client.dart';
 import 'core/client_themes.dart';
+import 'core/faunex_brand.dart';
 import 'demo/demo_placeholder_page.dart';
 import 'demo/demo_account_page.dart';
 import 'blocked_accounts_page.dart';
@@ -185,7 +186,7 @@ class _AppShellState extends State<AppShell> {
       child: Scaffold(
       backgroundColor: _selected == 0 ? Colors.black : null,
       appBar: _selected == 0 ? null : AppBar(
-        title: const Text('FAUNEX'),
+        title: Row(children: [FaunexMark(dark: isDark), const SizedBox(width: 9), const Text('FAUNEX')]),
         actions: [
           if (widget.onAppearanceChanged != null)
             IconButton(key: const Key('open-appearance'), tooltip: 'Appearance', icon: const Icon(Icons.brightness_6_outlined), onPressed: _openAppearance),

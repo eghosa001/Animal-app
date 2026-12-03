@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import 'core/api_client.dart';
+import 'core/faunex_brand.dart';
 import 'core/video_feed_models.dart';
 import 'safety_actions.dart';
 import 'video_comments_sheet.dart';
@@ -255,6 +256,8 @@ class _VideoFeedPageState extends State<VideoFeedPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Row(children: [
+                  const FaunexMark(dark: true, width: 32),
+                  const SizedBox(width: 8),
                   const Expanded(child: Text('FAUNEX', style: TextStyle(
                     color: Colors.white, fontSize: 23, fontWeight: FontWeight.bold,
                     shadows: [Shadow(blurRadius: 5, color: Colors.black)],
