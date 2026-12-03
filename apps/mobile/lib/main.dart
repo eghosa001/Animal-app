@@ -232,6 +232,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
   late Future<List<AnimalListing>> _result;
   String _query = '';
   String? _species;
+  bool _sortByPrice = false;
 
   @override
   void initState() {
@@ -267,7 +268,13 @@ class _MarketplacePageState extends State<MarketplacePage> {
           );
         }
         final allListings = snapshot.data ?? [];
-        final listings = allListings.where((item) => (_species == null || item.speciesName == _species) && '${item.title} ${item.speciesName} ${item.region} ${item.sellerName}'.toLowerCase().contains(_query.trim().toLowerCase())).toList();
+        final listings = allListings.where((item) => (_species == null || item.speciesName == _species) && '${item.title} ${item.animalName} ${item.speciesName} ${item.region} ${item.sellerName}'.toLowerCase().contains(_query.trim().toLowerCase())).toList();
+        if (_sortByPrice) {
+          listings.sort((a, b) {
+            final currency = a.currency.compareTo(b.currency);
+            return currency == 0 ? a.priceMinor.compareTo(b.priceMinor) : currency;
+          });
+        }
         if (allListings.isEmpty) {
           return const Center(
             child: Padding(
@@ -282,6 +289,13 @@ class _MarketplacePageState extends State<MarketplacePage> {
         return Column(children: [
           Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 4), child: TextField(key: const Key('market-search'), onChanged: (value) => setState(() => _query = value), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Search animals, breeders or locations', border: OutlineInputBorder()))),
           SizedBox(height: 52, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [for (final species in <String?>[null, ...allListings.map((item) => item.speciesName).toSet()]) Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(species ?? 'All animals'), selected: _species == species, onSelected: (_) => setState(() => _species = species)))])),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(children: [
+              Expanded(child: Text('${listings.length} animals')),
+              FilterChip(key: const Key('market-sort-price'), label: const Text('Price: low first'), selected: _sortByPrice, onSelected: (value) => setState(() => _sortByPrice = value)),
+            ]),
+          ),
           if (listings.isEmpty) const Expanded(child: Center(child: Text('No animals match your search.'))) else Expanded(child: RefreshIndicator(
           onRefresh: () async {
             final next = widget.api.getListings();

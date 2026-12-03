@@ -90,7 +90,19 @@ jobs:
           echo "Unable to install Android NDK $ndk after three attempts"
           exit 1
       - name: Compile optimized ARM64 client-preview APK
-        run: cd apps/mobile && flutter build apk --release --target-platform android-arm64 --split-per-abi --dart-define=ANIMA_CLIENT_PREVIEW=true --dart-define=API_BASE_URL=https://preview.invalid
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd apps/mobile
+          for attempt in 1 2 3; do
+            if flutter build apk --release --target-platform android-arm64 --split-per-abi --dart-define=ANIMA_CLIENT_PREVIEW=true --dart-define=API_BASE_URL=https://preview.invalid 2>&1 | tee /tmp/faunex-build.log; then
+              exit 0
+            fi
+            if ! grep -Eqi '429|Too Many Requests|502|503|504|timed out|Connection reset' /tmp/faunex-build.log; then exit 1; fi
+            if [[ "$attempt" == 3 ]]; then exit 1; fi
+            sleep $((attempt * 60))
+          done
+          exit 1
       - name: Verify release APK and record size
         run: |
           set -euo pipefail

@@ -306,6 +306,8 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
     with WidgetsBindingObserver {
   VideoPlayerController? _controller;
   bool _muted = false;
+  bool _userPaused = false;
+  bool _foreground = true;
   bool _ready = false;
   bool _failed = false;
   bool _liking = false;
@@ -332,7 +334,7 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
       if (!mounted || _controller != controller || !widget.active) return;
       await controller.setLooping(true);
       await controller.setVolume(_muted ? 0 : 1);
-      await controller.play();
+      if (_foreground && !_userPaused && widget.active && mounted && _controller == controller) await controller.play();
       if (mounted && _controller == controller) setState(() => _ready = true);
     } catch (_) {
       if (mounted && _controller == controller) setState(() => _failed = true);
@@ -362,9 +364,10 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
     final controller = _controller;
     if (controller == null || !_ready) return;
-    if (state == AppLifecycleState.resumed && widget.active) {
+    if (_foreground && widget.active && !_userPaused) {
       unawaited(controller.play());
     } else {
       unawaited(controller.pause());
@@ -375,9 +378,11 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
     final controller = _controller;
     if (controller == null || !_ready) return;
     if (controller.value.isPlaying) {
+      _userPaused = true;
       unawaited(controller.pause());
     } else {
-      unawaited(controller.play());
+      _userPaused = false;
+      if (_foreground) unawaited(controller.play());
     }
     setState(() {});
   }
@@ -398,7 +403,7 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
       await widget.openListing(id);
     } finally {
       if (mounted && widget.active && controller == _controller && _ready) {
-        await controller?.play();
+        if (_foreground && !_userPaused) await controller?.play();
         if (mounted) setState(() {});
       }
     }
@@ -411,7 +416,7 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
       await widget.openCreator(creatorId);
     } finally {
       if (mounted && widget.active && _ready && controller == _controller) {
-        await controller?.play();
+        if (_foreground && !_userPaused) await controller?.play();
       }
     }
   }
@@ -463,7 +468,7 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
       );
     } finally {
       if (mounted && widget.active && _ready && controller == _controller) {
-        await controller?.play();
+        if (_foreground && !_userPaused) await controller?.play();
       }
     }
   }
@@ -481,7 +486,7 @@ class _AnimalVideoTileState extends State<_AnimalVideoTile>
       targetId: widget.post.id,
     );
     if (mounted && widget.active && _ready && controller == _controller) {
-      await controller?.play();
+      if (_foreground && !_userPaused) await controller?.play();
     }
   }
 
